@@ -1,5 +1,14 @@
 <!DOCTYPE html>
 <html lang="ru">
+<!-- Favicon: browser tab icon -->
+<link rel="icon" type="image/png" sizes="192x192" href="./files/icon_192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./files/icon_512.png">
+
+<!-- iOS: home-screen icon -->
+<link rel="apple-touch-icon" sizes="512x512" href="./files/icon_512.png">
+
+<!-- Manifest (already have this) -->
+<link rel="manifest" href="./manifest.json">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -109,6 +118,13 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js')
+            .then(() => console.log('Service Worker registered'))
+            .catch((err) => console.error('SW registration failed:', err));
+  }
+
   // Сюда добавляйте свои сборники. Новый сборник: одна запись в этом списке.
   const BOOKS = [
     {
