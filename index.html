@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f2937">
+  <title>Сборники песен</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #525659;
+      color: #111827;
+    }
+    .page { position: relative; }
+    .linkLayer {
+      position: absolute; inset: 0; z-index: 2;
+      pointer-events: none;
+    }
+    .linkLayer a {
+      position: absolute; display: block;
+      pointer-events: auto; cursor: pointer;
+      -webkit-tap-highlight-color: rgba(59,130,246,.25);
+    }
+    .linkLayer a:hover, .linkLayer a:active {
+      background: rgba(59,130,246,.18);
+      outline: 1px solid rgba(59,130,246,.5);
+    }
+    header {
+      position: fixed; top: 0; left: 0; right: 0; height: 56px;
+      display: flex; align-items: center; gap: 4px; padding: 0 8px;
+      background: #1f2937; color: #fff; z-index: 30;
+    }
+    header button {
+      border: 0; background: transparent; color: #fff;
+      min-width: 42px; height: 42px; font-size: 22px; cursor: pointer;
+    }
+    #menuBtn { font-size: 25px; }
+    #title {
+      flex: 1; font-weight: 600; font-size: 16px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    #overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.45);
+      opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 40;
+    }
+    #overlay.open { opacity: 1; pointer-events: auto; }
+    #drawer {
+      position: fixed; top: 0; left: 0; bottom: 0;
+      width: min(84vw, 320px); background: #fff; z-index: 50;
+      transform: translateX(-105%); transition: transform .25s;
+      overflow-y: auto; box-shadow: 2px 0 18px rgba(0,0,0,.3);
+    }
+    #drawer.open { transform: none; }
+    #drawer h2 { margin: 0; padding: 18px 16px 10px; font-size: 20px; }
+    #drawer h3 {
+      display: none; margin: 14px 16px 4px; padding-top: 14px;
+      border-top: 1px solid #e5e7eb; font-size: 15px; color: #4b5563;
+    }
+    #search {
+      width: calc(100% - 32px); margin: 0 16px 12px; padding: 11px 12px;
+      border: 1px solid #d1d5db; border-radius: 10px; font-size: 16px;
+    }
+    #bookList, #outlineList { padding: 0 8px 16px; }
+    .book {
+      display: block; width: 100%; text-align: left; border: 0;
+      background: transparent; color: inherit; padding: 13px 12px;
+      border-radius: 10px; font-size: 16px; cursor: pointer;
+    }
+    .book small { display: block; color: #6b7280; margin-top: 3px; font-size: 13px; }
+    .book.active { background: #e0e7ff; font-weight: 600; }
+    .song { font-size: 15px; padding-top: 10px; padding-bottom: 10px; }
+    main { padding: 64px 8px 24px; }
+    #viewer { margin: 0 auto; width: 100%; max-width: 900px; }
+    .page {
+      background: #fff; margin: 0 auto 10px; min-height: 200px;
+      box-shadow: 0 2px 10px rgba(0,0,0,.35);
+    }
+    .page canvas { display: block; width: 100%; height: auto; }
+    #status { color: #fff; text-align: center; padding: 40px 16px; line-height: 1.6; }
+    #pageInfo {
+      position: fixed; right: 12px;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      background: rgba(17,24,39,.85); color: #fff;
+      padding: 7px 11px; border-radius: 999px; font-size: 14px; z-index: 30;
+    }
+    #pageInfo:empty { display: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <button id="menuBtn" aria-label="Меню">☰</button>
+  <div id="title">Сборники</div>
+  <button id="zoomOut" aria-label="Меньше">−</button>
+  <button id="zoomIn" aria-label="Больше">+</button>
+</header>
+
+<div id="overlay"></div>
+<aside id="drawer">
+  <h2>Сборники песен</h2>
+  <input id="search" type="search" placeholder="Найти сборник">
+  <nav id="bookList"></nav>
+  <h3 id="outlineTitle">Песни в открытом сборнике</h3>
+  <nav id="outlineList"></nav>
+</aside>
+
+<main><div id="viewer"><div id="status">Загрузка...</div></div></main>
+<div id="pageInfo"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+  // Сюда добавляйте свои сборники. Новый сборник: одна запись в этом списке.
+  const BOOKS = [
+    {
+      title: 'Пример 1',
+      subtitle: 'Тестовый файл для проверки',
+      file: 'files/kiz_songs.pdf'
+    },
+  ];
+
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  const viewer = document.getElementById('viewer');
+  const titleEl = document.getElementById('title');
+  const drawer = document.getElementById('drawer');
+  const overlay = document.getElementById('overlay');
+  const bookList = document.getElementById('bookList');
+  const outlineList = document.getElementById('outlineList');
+  const outlineTitle = document.getElementById('outlineTitle');
+  const pageInfo = document.getElementById('pageInfo');
+  const searchEl = document.getElementById('search');
+
+  let pdfDoc = null;
+  let currentBook = null;
+  let observer = null;
+  let zoom = 1;
+
+  function openMenu() {
+    drawer.classList.add('open');
+    overlay.classList.add('open');
+  }
+  function closeMenu() {
+    drawer.classList.remove('open');
+    overlay.classList.remove('open');
+  }
+  document.getElementById('menuBtn').onclick = openMenu;
+  overlay.onclick = closeMenu;
+
+  function renderBookList(filter) {
+    filter = (filter || '').toLowerCase();
+    bookList.innerHTML = '';
+    BOOKS
+            .filter(function (b) {
+              return (b.title + ' ' + (b.subtitle || '')).toLowerCase().includes(filter);
+            })
+            .forEach(function (book) {
+              const btn = document.createElement('button');
+              btn.className = 'book' + (book === currentBook ? ' active' : '');
+              btn.textContent = book.title;
+              if (book.subtitle) {
+                const s = document.createElement('small');
+                s.textContent = book.subtitle;
+                btn.appendChild(s);
+              }
+              btn.onclick = function () { loadBook(book); };
+              bookList.appendChild(btn);
+            });
+  }
+  searchEl.addEventListener('input', function () { renderBookList(searchEl.value); });
+
+  async function loadBook(book) {
+    currentBook = book;
+    titleEl.textContent = book.title;
+    renderBookList(searchEl.value);
+    closeMenu();
+    zoom = 1;
+    viewer.style.width = '100%';
+    viewer.style.maxWidth = '900px';
+    viewer.innerHTML = '<div id="status">Загружаю PDF...</div>';
+    outlineList.innerHTML = '';
+    outlineTitle.style.display = 'none';
+    pageInfo.textContent = '';
+    if (observer) observer.disconnect();
+
+    let doc;
+    try {
+      doc = await pdfjsLib.getDocument(book.file).promise;
+    } catch (e) {
+      viewer.innerHTML = '<div id="status">Не удалось открыть PDF.<br>' +
+              'Проверьте путь к файлу. Свои файлы локально нужно открывать ' +
+              'через локальный сервер, а не двойным кликом по index.html.</div>';
+      console.error(e);
+      return;
+    }
+    pdfDoc = doc;
+    viewer.innerHTML = '';
+
+    observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          renderPage(entry.target);
+          pageInfo.textContent = entry.target.dataset.page + ' / ' + doc.numPages;
+        }
+      });
+    }, { rootMargin: '800px 0px' });
+
+    for (let num = 1; num <= doc.numPages; num++) {
+      const pageDiv = document.createElement('div');
+      pageDiv.className = 'page';
+      pageDiv.dataset.page = num;
+      pageDiv.style.aspectRatio = '1 / 1.414';
+      viewer.appendChild(pageDiv);
+      observer.observe(pageDiv);
+    }
+    window.scrollTo(0, 0);
+    localStorage.setItem('lastBook', book.file);
+    loadOutline(doc);
+  }
+
+  async function renderPage(pageDiv) {
+    if (pageDiv.dataset.rendered === '1' || pageDiv.dataset.rendering === '1') return;
+    pageDiv.dataset.rendering = '1';
+    const doc = pdfDoc;
+    const page = await doc.getPage(Number(pageDiv.dataset.page));
+    const base = page.getViewport({ scale: 1 });
+    const cssWidth = pageDiv.clientWidth || viewer.clientWidth;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const viewport = page.getViewport({ scale: (cssWidth / base.width) * dpr });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.floor(viewport.width);
+    canvas.height = Math.floor(viewport.height);
+    pageDiv.style.aspectRatio = base.width + ' / ' + base.height;
+    pageDiv.innerHTML = '';
+    pageDiv.appendChild(canvas);
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise;
+    await renderLinks(pageDiv, page, base, doc);
+    pageDiv.dataset.rendered = '1';
+    pageDiv.dataset.rendering = '';
+  }
+
+  async function renderLinks(pageDiv, page, baseViewport, doc) {
+    let annotations;
+    try {
+      annotations = await page.getAnnotations({ intent: 'display' });
+    } catch (e) {
+      console.warn('Could not read links', e);
+      return;
+    }
+
+    const links = annotations.filter(function (a) {
+      return a.subtype === 'Link' && a.rect;
+    });
+    if (!links.length) return;
+
+    const layer = document.createElement('div');
+    layer.className = 'linkLayer';
+    const currentPageIndex = Number(pageDiv.dataset.page) - 1;
+
+    links.forEach(function (annotation) {
+      // A link that wraps over several lines has quadPoints:
+      // one rectangle per line instead of one big block.
+      let rects = [annotation.rect];
+      if (annotation.quadPoints &&
+              typeof annotation.quadPoints[0] === 'number' &&
+              annotation.quadPoints.length >= 8) {
+        rects = [];
+        const q = annotation.quadPoints;
+        for (let i = 0; i + 7 < q.length; i += 8) {
+          rects.push([
+            Math.min(q[i], q[i + 2], q[i + 4], q[i + 6]),
+            Math.min(q[i + 1], q[i + 3], q[i + 5], q[i + 7]),
+            Math.max(q[i], q[i + 2], q[i + 4], q[i + 6]),
+            Math.max(q[i + 1], q[i + 3], q[i + 5], q[i + 7])
+          ]);
+        }
+      }
+
+      rects.forEach(function (pdfRect) {
+        const rect = baseViewport.convertToViewportRectangle(pdfRect);
+        const left = Math.min(rect[0], rect[2]);
+        const top = Math.min(rect[1], rect[3]);
+        const width = Math.abs(rect[2] - rect[0]);
+        const height = Math.abs(rect[3] - rect[1]);
+        if (!width || !height) return;
+
+        const a = document.createElement('a');
+        a.style.left = (left / baseViewport.width * 100) + '%';
+        a.style.top = (top / baseViewport.height * 100) + '%';
+        a.style.width = (width / baseViewport.width * 100) + '%';
+        a.style.height = (height / baseViewport.height * 100) + '%';
+
+        if (annotation.url) {
+          a.href = annotation.url;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.setAttribute('aria-label', 'Open link');
+        } else {
+          a.href = '#';
+          a.setAttribute('aria-label', 'Go to linked page');
+          a.addEventListener('click', function (event) {
+            event.preventDefault();
+            goToAnnotation(doc, annotation, currentPageIndex);
+          });
+        }
+        layer.appendChild(a);
+      });
+    });
+
+    pageDiv.appendChild(layer);
+  }
+
+  async function goToAnnotation(doc, annotation, currentPageIndex) {
+    const named = {
+      FirstPage: 0,
+      LastPage: doc.numPages - 1,
+      PrevPage: currentPageIndex - 1,
+      NextPage: currentPageIndex + 1
+    };
+    if (annotation.action && annotation.action in named) {
+      scrollToPageIndex(doc, named[annotation.action], null);
+      return;
+    }
+
+    let dest = annotation.dest;
+    if (!dest) return;
+    if (typeof dest === 'string') dest = await doc.getDestination(dest);
+    if (!dest || dest[0] === null || dest[0] === undefined) return;
+
+    const pageIndex = Number.isInteger(dest[0])
+            ? dest[0]
+            : await doc.getPageIndex(dest[0]);
+    scrollToPageIndex(doc, pageIndex, dest);
+  }
+
+  async function scrollToPageIndex(doc, pageIndex, dest) {
+    pageIndex = Math.min(doc.numPages - 1, Math.max(0, pageIndex));
+    const el = viewer.children[pageIndex];
+    if (!el) return;
+
+    await renderPage(el);
+    let fraction = 0;
+    if (dest && dest[1]) {
+      const type = dest[1].name;
+      let topPdf = null;
+      if (type === 'XYZ') topPdf = dest[3];
+      if (type === 'FitH' || type === 'FitBH') topPdf = dest[2];
+      if (type === 'FitR') topPdf = dest[5];
+      if (typeof topPdf === 'number') {
+        const targetPage = await doc.getPage(pageIndex + 1);
+        const pageHeight = targetPage.getViewport({ scale: 1 }).height;
+        fraction = Math.min(1, Math.max(0, 1 - topPdf / pageHeight));
+      }
+    }
+
+    const distance = el.getBoundingClientRect().top;
+    const y = distance + window.scrollY + fraction * el.clientHeight - 64;
+    const far = Math.abs(distance) > window.innerHeight * 2;
+    window.scrollTo({ top: y, behavior: far ? 'auto' : 'smooth' });
+  }
+
+  async function loadOutline(doc) {
+    try {
+      const outline = await doc.getOutline();
+      if (!outline || !outline.length) return;
+      outlineTitle.style.display = 'block';
+
+      async function addItems(items, depth) {
+        for (const item of items) {
+          const btn = document.createElement('button');
+          btn.className = 'book song';
+          btn.style.paddingLeft = (12 + depth * 16) + 'px';
+          btn.textContent = item.title;
+          btn.onclick = async function () {
+            closeMenu();
+            let dest = item.dest;
+            if (typeof dest === 'string') dest = await doc.getDestination(dest);
+            if (!dest) return;
+            const pageIndex = await doc.getPageIndex(dest[0]);
+            const el = viewer.children[pageIndex];
+            if (el) el.scrollIntoView({ behavior: 'smooth' });
+          };
+          outlineList.appendChild(btn);
+          if (item.items && item.items.length) await addItems(item.items, depth + 1);
+        }
+      }
+      await addItems(outline, 0);
+    } catch (e) {
+      console.warn('Оглавление не прочиталось', e);
+    }
+  }
+
+  function setZoom(newZoom) {
+    zoom = Math.min(2.5, Math.max(0.6, newZoom));
+    viewer.style.width = (zoom * 100) + '%';
+    viewer.style.maxWidth = (900 * zoom) + 'px';
+    document.querySelectorAll('.page').forEach(function (p) {
+      p.dataset.rendered = '';
+      const r = p.getBoundingClientRect();
+      if (r.bottom > -800 && r.top < window.innerHeight + 800) renderPage(p);
+    });
+  }
+  document.getElementById('zoomIn').onclick = function () { setZoom(zoom + 0.25); };
+  document.getElementById('zoomOut').onclick = function () { setZoom(zoom - 0.25); };
+
+  // Экран не гаснет, пока сайт открыт. Удобно, когда играешь по сборнику.
+  document.addEventListener('click', async function () {
+    try {
+      if ('wakeLock' in navigator) await navigator.wakeLock.request('screen');
+    } catch (e) {}
+  }, { once: true });
+
+  renderBookList('');
+  const lastBook = BOOKS.find(function (b) {
+    return b.file === localStorage.getItem('lastBook');
+  }) || BOOKS[0];
+  loadBook(lastBook);
+</script>
+</body>
+</html>
