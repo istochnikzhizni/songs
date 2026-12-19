@@ -114,8 +114,8 @@
   // Сюда добавляйте свои сборники. Новый сборник: одна запись в этом списке.
   const BOOKS = [
     {
-      title: 'Пример 1',
-      subtitle: 'Тестовый файл для проверки',
+      title: 'Сборник КИЖ',
+      subtitle: '139 песен',
       file: 'files/kiz_songs.pdf'
     },
   ];
@@ -190,8 +190,7 @@
       doc = await pdfjsLib.getDocument(book.file).promise;
     } catch (e) {
       viewer.innerHTML = '<div id="status">Не удалось открыть PDF.<br>' +
-              'Проверьте путь к файлу. Свои файлы локально нужно открывать ' +
-              'через локальный сервер, а не двойным кликом по index.html.</div>';
+              'Проверьте подключение к интернету</div>';
       console.error(e);
       return;
     }
