@@ -62,7 +62,7 @@
       width: calc(100% - 32px); margin: 0 16px 12px; padding: 11px 12px;
       border: 1px solid #d1d5db; border-radius: 10px; font-size: 16px;
     }
-    #bookList, #outlineList { padding: 0 8px 16px; }
+    #bookList{ padding: 0 8px 16px; }
     .book {
       display: block; width: 100%; text-align: left; border: 0;
       background: transparent; color: inherit; padding: 13px 12px;
@@ -102,8 +102,6 @@
   <h2>Сборники песен</h2>
   <input id="search" type="search" placeholder="Найти сборник">
   <nav id="bookList"></nav>
-  <h3 id="outlineTitle">Песни в открытом сборнике</h3>
-  <nav id="outlineList"></nav>
 </aside>
 
 <main><div id="viewer"><div id="status">Загрузка...</div></div></main>
@@ -118,6 +116,11 @@
       subtitle: '139 песен',
       file: 'files/kiz_songs.pdf'
     },
+    {
+      title: 'Сборник КИЖ Рождественский',
+      subtitle: 'Ограниченная серия песен',
+      file: 'files/kiz_xmas.pdf'
+    },
   ];
 
   pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -128,8 +131,6 @@
   const drawer = document.getElementById('drawer');
   const overlay = document.getElementById('overlay');
   const bookList = document.getElementById('bookList');
-  const outlineList = document.getElementById('outlineList');
-  const outlineTitle = document.getElementById('outlineTitle');
   const pageInfo = document.getElementById('pageInfo');
   const searchEl = document.getElementById('search');
 
@@ -180,8 +181,6 @@
     viewer.style.width = '100%';
     viewer.style.maxWidth = '900px';
     viewer.innerHTML = '<div id="status">Загружаю PDF...</div>';
-    outlineList.innerHTML = '';
-    outlineTitle.style.display = 'none';
     pageInfo.textContent = '';
     if (observer) observer.disconnect();
 
@@ -216,7 +215,6 @@
     }
     window.scrollTo(0, 0);
     localStorage.setItem('lastBook', book.file);
-    loadOutline(doc);
   }
 
   async function renderPage(pageDiv) {
@@ -360,36 +358,6 @@
     window.scrollTo({ top: y, behavior: far ? 'auto' : 'smooth' });
   }
 
-  async function loadOutline(doc) {
-    try {
-      const outline = await doc.getOutline();
-      if (!outline || !outline.length) return;
-      outlineTitle.style.display = 'block';
-
-      async function addItems(items, depth) {
-        for (const item of items) {
-          const btn = document.createElement('button');
-          btn.className = 'book song';
-          btn.style.paddingLeft = (12 + depth * 16) + 'px';
-          btn.textContent = item.title;
-          btn.onclick = async function () {
-            closeMenu();
-            let dest = item.dest;
-            if (typeof dest === 'string') dest = await doc.getDestination(dest);
-            if (!dest) return;
-            const pageIndex = await doc.getPageIndex(dest[0]);
-            const el = viewer.children[pageIndex];
-            if (el) el.scrollIntoView({ behavior: 'smooth' });
-          };
-          outlineList.appendChild(btn);
-          if (item.items && item.items.length) await addItems(item.items, depth + 1);
-        }
-      }
-      await addItems(outline, 0);
-    } catch (e) {
-      console.warn('Оглавление не прочиталось', e);
-    }
-  }
 
   function setZoom(newZoom) {
     zoom = Math.min(2.5, Math.max(0.6, newZoom));
