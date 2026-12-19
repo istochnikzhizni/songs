@@ -95,6 +95,50 @@
       padding: 7px 11px; border-radius: 999px; font-size: 14px; z-index: 30;
     }
     #pageInfo:empty { display: none; }
+    #searchBar {
+      position: fixed; top: 56px; left: 0; right: 0; z-index: 35;
+      background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.15);
+      max-height: 60vh; display: flex; flex-direction: column;
+    }
+    #searchBar[hidden] { display: none; }
+    #searchRow {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px; border-bottom: 1px solid #e5e7eb;
+    }
+    #pdfSearch {
+      flex: 1; padding: 10px 12px; font-size: 16px;
+      border: 1px solid #d1d5db; border-radius: 8px;
+    }
+    #searchCount { font-size: 13px; color: #6b7280; white-space: nowrap; }
+    #searchClose {
+      border: 0; background: transparent; font-size: 20px;
+      cursor: pointer; min-width: 36px; height: 36px;
+    }
+    #searchResults { overflow-y: auto; flex: 1; }
+    .searchResult {
+      display: block; width: 100%; text-align: left;
+      padding: 12px 16px; border: 0; border-bottom: 1px solid #f3f4f6;
+      background: transparent; cursor: pointer; font-size: 15px;
+    }
+    .searchResult:active { background: #e0e7ff; }
+    .searchResult small { display: block; color: #6b7280; font-size: 12px; margin-top: 2px; }
+
+    .searchLayer { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+    .searchHighlight {
+      position: absolute; background: rgba(250, 204, 21, .45);
+      border-radius: 2px; pointer-events: none;
+    }
+    .searchResult .snippet {
+      font-size: 14px; line-height: 1.4;
+      color: #111827; word-break: break-word;
+      margin-bottom: 3px;
+    }
+    .searchResult mark {
+      background: #fde68a;
+      color: inherit;
+      padding: 0 1px;
+      border-radius: 2px;
+    }
   </style>
 </head>
 <body>
@@ -102,9 +146,16 @@
 <header>
   <button id="menuBtn" aria-label="Меню">☰</button>
   <div id="title">Сборники</div>
-  <button id="zoomOut" aria-label="Меньше">−</button>
-  <button id="zoomIn" aria-label="Больше">+</button>
+  <button id="searchBtn" aria-label="Поиск">🔍</button>
 </header>
+<div id="searchBar" hidden>
+  <div id="searchRow">
+    <input id="pdfSearch" type="search" placeholder="Найти в сборнике..." autocomplete="off">
+    <span id="searchCount"></span>
+    <button id="searchClose" aria-label="Закрыть">✕</button>
+  </div>
+  <div id="searchResults"></div>
+</div>
 
 <div id="overlay"></div>
 <aside id="drawer">
@@ -149,6 +200,63 @@
   const bookList = document.getElementById('bookList');
   const pageInfo = document.getElementById('pageInfo');
   const searchEl = document.getElementById('search');
+  const searchBtn = document.getElementById('searchBtn');
+  const searchBar = document.getElementById('searchBar');
+  const pdfSearch = document.getElementById('pdfSearch');
+  const searchCount = document.getElementById('searchCount');
+  const searchResults = document.getElementById('searchResults');
+  const searchClose = document.getElementById('searchClose');
+
+  searchBtn.onclick = () => { searchBar.hidden = false; pdfSearch.focus(); };
+
+  searchClose.onclick = () => {
+    searchBar.hidden = true;
+    pdfSearch.value = '';
+    searchResults.innerHTML = '';
+    searchCount.textContent = '';
+    currentSearch = null;
+    document.querySelectorAll('.page .searchLayer').forEach(l => l.remove());
+  };
+
+  let searchTimer = null;
+  pdfSearch.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    const q = pdfSearch.value.trim();
+    if (!q) {
+      searchResults.innerHTML = '';
+      searchCount.textContent = '';
+      currentSearch = null;
+      document.querySelectorAll('.page .searchLayer').forEach(l => l.remove());
+      return;
+    }
+    searchCount.textContent = 'Поиск...';
+    searchTimer = setTimeout(() => runSearch(q), 300);
+  });
+
+  async function runSearch(q) {
+    searchResults.innerHTML = '';
+    const results = await searchAll(q);
+    currentSearch = { query: q };
+
+    const total = results.reduce((s, r) => s + r.count, 0);
+    searchCount.textContent = total ? `${total} совп.` : 'Не найдено';
+
+    results.forEach(r => {
+      r.matches.forEach(line => {
+        const btn = document.createElement('button');
+        btn.className = 'searchResult';
+        const snippet = trimSnippet(line, q);
+        btn.innerHTML =
+                `<div class="snippet">${highlightSnippet(snippet, q)}</div>` +
+                `<small>Стр. ${r.page}</small>`;
+        btn.onclick = () => {
+          scrollToPageIndex(pdfDoc, r.page - 1, null);
+          searchBar.hidden = true;
+        };
+        searchResults.appendChild(btn);
+      });
+    });
+  }
 
   let pdfDoc = null;
   let currentBook = null;
@@ -196,7 +304,7 @@
     zoom = 1;
     viewer.style.width = '100%';
     viewer.style.maxWidth = '900px';
-    viewer.innerHTML = '<div id="status">Загружаю PDF...</div>';
+    viewer.innerHTML = '<div id="status">Загрузка PDF...</div>';
     pageInfo.textContent = '';
     if (observer) observer.disconnect();
 
@@ -229,6 +337,13 @@
       viewer.appendChild(pageDiv);
       observer.observe(pageDiv);
     }
+    currentSearch = null;
+    textCache.clear();
+    highlightCache.clear();
+    searchBar.hidden = true;
+    pdfSearch.value = '';
+    searchResults.innerHTML = '';
+    searchCount.textContent = '';
     window.scrollTo(0, 0);
     localStorage.setItem('lastBook', book.file);
   }
@@ -250,6 +365,7 @@
     pageDiv.appendChild(canvas);
     await page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise;
     await renderLinks(pageDiv, page, base, doc);
+    await renderSearchHighlights(pageDiv, page, base);
     pageDiv.dataset.rendered = '1';
     pageDiv.dataset.rendering = '';
   }
@@ -325,6 +441,27 @@
     pageDiv.appendChild(layer);
   }
 
+  async function renderSearchHighlights(pageDiv, page, baseViewport) {
+    if (!currentSearch) return;
+    const matches = await getHighlightsForPage(
+            Number(pageDiv.dataset.page), currentSearch.query
+    );
+    if (!matches.length) return;
+
+    const layer = document.createElement('div');
+    layer.className = 'searchLayer';
+    matches.forEach(m => {
+      const el = document.createElement('div');
+      el.className = 'searchHighlight';
+      el.style.left   = (m.left   / baseViewport.width  * 100) + '%';
+      el.style.top    = (m.top    / baseViewport.height * 100) + '%';
+      el.style.width  = (m.width  / baseViewport.width  * 100) + '%';
+      el.style.height = (m.height / baseViewport.height * 100) + '%';
+      layer.appendChild(el);
+    });
+    pageDiv.appendChild(layer);
+  }
+
   async function goToAnnotation(doc, annotation, currentPageIndex) {
     const named = {
       FirstPage: 0,
@@ -375,18 +512,123 @@
   }
 
 
-  function setZoom(newZoom) {
-    zoom = Math.min(2.5, Math.max(0.6, newZoom));
-    viewer.style.width = (zoom * 100) + '%';
-    viewer.style.maxWidth = (900 * zoom) + 'px';
-    document.querySelectorAll('.page').forEach(function (p) {
-      p.dataset.rendered = '';
-      const r = p.getBoundingClientRect();
-      if (r.bottom > -800 && r.top < window.innerHeight + 800) renderPage(p);
-    });
+  let currentSearch = null;
+  const textCache = new Map();
+  const highlightCache = new Map();
+
+  async function getPageText(pageNum) {
+    if (textCache.has(pageNum)) return textCache.get(pageNum);
+    const page = await pdfDoc.getPage(pageNum);
+    const content = await page.getTextContent();
+    const lines = [];
+    let current = '';
+    for (const item of content.items) {
+      if (item.str) current += item.str;
+      if (item.hasEOL) {
+        lines.push(current);
+        current = '';
+      } else {
+        current += ' ';
+      }
+    }
+    if (current.trim()) lines.push(current);
+    const text = lines.join('\n');
+    textCache.set(pageNum, text);
+    return text;
   }
-  document.getElementById('zoomIn').onclick = function () { setZoom(zoom + 0.25); };
-  document.getElementById('zoomOut').onclick = function () { setZoom(zoom - 0.25); };
+
+  async function searchAll(query) {
+    if (!pdfDoc) return [];
+    const q = query.toLowerCase().trim();
+    if (!q) return [];
+    const results = [];
+    for (let i = 1; i <= pdfDoc.numPages; i++) {
+      const text = await getPageText(i);
+      const lines = text.split('\n');
+      const matches = [];
+      for (const line of lines) {
+        const lower = line.toLowerCase();
+        let mi = lower.indexOf(q);
+        while (mi !== -1) {
+          matches.push(line);
+          mi = lower.indexOf(q, mi + q.length);
+        }
+      }
+      if (matches.length) results.push({ page: i, count: matches.length, matches });
+    }
+    return results;
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  function trimSnippet(line, query, maxLen = 80) {
+    if (line.length <= maxLen) return line;
+    const idx = line.toLowerCase().indexOf(query.toLowerCase());
+    if (idx === -1) return line.slice(0, maxLen) + '…';
+    const half = maxLen / 2;
+    const start = Math.max(0, idx - half);
+    const end = Math.min(line.length, idx + query.length + half);
+    return (start > 0 ? '…' : '') + line.slice(start, end) +
+            (end < line.length ? '…' : '');
+  }
+
+  function highlightSnippet(line, query) {
+    const lower = line.toLowerCase();
+    const q = query.toLowerCase();
+    let out = '', last = 0, idx = lower.indexOf(q);
+    while (idx !== -1) {
+      out += escapeHtml(line.slice(last, idx));
+      out += '<mark>' + escapeHtml(line.slice(idx, idx + query.length)) + '</mark>';
+      last = idx + query.length;
+      idx = lower.indexOf(q, last);
+    }
+    out += escapeHtml(line.slice(last));
+    return out;
+  }
+
+  async function getHighlightsForPage(pageNum, query) {
+    const key = pageNum + ':' + query;
+    if (highlightCache.has(key)) return highlightCache.get(key);
+
+    const page = await pdfDoc.getPage(pageNum);
+    const baseViewport = page.getViewport({ scale: 1 });
+    const content = await page.getTextContent();
+    const q = query.toLowerCase();
+    const matches = [];
+
+    content.items.forEach(item => {
+      if (!item.str) return;
+      const lower = item.str.toLowerCase();
+      let idx = lower.indexOf(q);
+      if (idx === -1) return;
+
+      const tx = pdfjsLib.Util.transform(baseViewport.transform, item.transform);
+      const fontHeight = Math.hypot(tx[2], tx[3]);
+      const left = tx[4];
+      const top = tx[5] - fontHeight;
+      const totalWidth = item.width;
+      const totalChars = item.str.length;
+
+      while (idx !== -1) {
+        const startRatio = idx / totalChars;
+        const endRatio = (idx + q.length) / totalChars;
+        matches.push({
+          left: left + totalWidth * startRatio,
+          top: top,
+          width: totalWidth * (endRatio - startRatio),
+          height: fontHeight
+        });
+        idx = lower.indexOf(q, idx + 1);
+      }
+    });
+
+    highlightCache.set(key, matches);
+    return matches;
+  }
 
   // Экран не гаснет, пока сайт открыт. Удобно, когда играешь по сборнику.
   document.addEventListener('click', async function () {

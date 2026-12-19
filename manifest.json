@@ -1,7 +1,7 @@
 {
-  "name": "Kiz_songs",
-  "short_name": "Kiz_songs",
-  "description": "Сборник КИЖ",
+  "name": "Сборник КИЖ",
+  "short_name": "Сборник КИЖ",
+  "description": "Песни источник жизни",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#000000",
