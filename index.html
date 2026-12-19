@@ -1,647 +1,1297 @@
 <!DOCTYPE html>
 <html lang="ru">
-<!-- Favicon: browser tab icon -->
-<link rel="icon" type="image/png" sizes="192x192" href="./files/icon_192.png">
-<link rel="icon" type="image/png" sizes="512x512" href="./files/icon_512.png">
-
-<!-- iOS: home-screen icon -->
-<link rel="apple-touch-icon" sizes="512x512" href="./files/icon_512.png">
-
-<!-- Manifest (already have this) -->
-<link rel="manifest" href="./manifest.json">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1f2937">
+  <meta name="description" content="Просмотр и поиск по сборникам песен">
   <title>Сборники песен</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: #525659;
-      color: #111827;
-    }
-    .page { position: relative; }
-    .linkLayer {
-      position: absolute; inset: 0; z-index: 2;
-      pointer-events: none;
-    }
-    .linkLayer a {
-      position: absolute; display: block;
-      pointer-events: auto; cursor: pointer;
-      -webkit-tap-highlight-color: rgba(59,130,246,.25);
-    }
-    .linkLayer a:hover, .linkLayer a:active {
-      background: rgba(59,130,246,.18);
-      outline: 1px solid rgba(59,130,246,.5);
-    }
-    header {
-      position: fixed; top: 0; left: 0; right: 0; height: 56px;
-      display: flex; align-items: center; gap: 4px; padding: 0 8px;
-      background: #1f2937; color: #fff; z-index: 30;
-    }
-    header button {
-      border: 0; background: transparent; color: #fff;
-      min-width: 42px; height: 42px; font-size: 22px; cursor: pointer;
-    }
-    #menuBtn { font-size: 25px; }
-    #title {
-      flex: 1; font-weight: 600; font-size: 16px;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    #overlay {
-      position: fixed; inset: 0; background: rgba(0,0,0,.45);
-      opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 40;
-    }
-    #overlay.open { opacity: 1; pointer-events: auto; }
-    #drawer {
-      position: fixed; top: 0; left: 0; bottom: 0;
-      width: min(84vw, 320px); background: #fff; z-index: 50;
-      transform: translateX(-105%); transition: transform .25s;
-      overflow-y: auto; box-shadow: 2px 0 18px rgba(0,0,0,.3);
-    }
-    #drawer.open { transform: none; }
-    #drawer h2 { margin: 0; padding: 18px 16px 10px; font-size: 20px; }
-    #drawer h3 {
-      display: none; margin: 14px 16px 4px; padding-top: 14px;
-      border-top: 1px solid #e5e7eb; font-size: 15px; color: #4b5563;
-    }
-    #search {
-      width: calc(100% - 32px); margin: 0 16px 12px; padding: 11px 12px;
-      border: 1px solid #d1d5db; border-radius: 10px; font-size: 16px;
-    }
-    #bookList{ padding: 0 8px 16px; }
-    .book {
-      display: block; width: 100%; text-align: left; border: 0;
-      background: transparent; color: inherit; padding: 13px 12px;
-      border-radius: 10px; font-size: 16px; cursor: pointer;
-    }
-    .book small { display: block; color: #6b7280; margin-top: 3px; font-size: 13px; }
-    .book.active { background: #e0e7ff; font-weight: 600; }
-    .song { font-size: 15px; padding-top: 10px; padding-bottom: 10px; }
-    main { padding: 64px 8px 24px; }
-    #viewer { margin: 0 auto; width: 100%; max-width: 900px; }
-    .page {
-      background: #fff; margin: 0 auto 10px; min-height: 200px;
-      box-shadow: 0 2px 10px rgba(0,0,0,.35);
-    }
-    .page canvas { display: block; width: 100%; height: auto; }
-    #status { color: #fff; text-align: center; padding: 40px 16px; line-height: 1.6; }
-    #pageInfo {
-      position: fixed; right: 12px;
-      bottom: calc(12px + env(safe-area-inset-bottom));
-      background: rgba(17,24,39,.85); color: #fff;
-      padding: 7px 11px; border-radius: 999px; font-size: 14px; z-index: 30;
-    }
-    #pageInfo:empty { display: none; }
-    #searchBar {
-      position: fixed; top: 56px; left: 0; right: 0; z-index: 35;
-      background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.15);
-      max-height: 60vh; display: flex; flex-direction: column;
-    }
-    #searchBar[hidden] { display: none; }
-    #searchRow {
-      display: flex; align-items: center; gap: 8px;
-      padding: 8px; border-bottom: 1px solid #e5e7eb;
-    }
-    #pdfSearch {
-      flex: 1; padding: 10px 12px; font-size: 16px;
-      border: 1px solid #d1d5db; border-radius: 8px;
-    }
-    #searchCount { font-size: 13px; color: #6b7280; white-space: nowrap; }
-    #searchClose {
-      border: 0; background: transparent; font-size: 20px;
-      cursor: pointer; min-width: 36px; height: 36px;
-    }
-    #searchResults { overflow-y: auto; flex: 1; }
-    .searchResult {
-      display: block; width: 100%; text-align: left;
-      padding: 12px 16px; border: 0; border-bottom: 1px solid #f3f4f6;
-      background: transparent; cursor: pointer; font-size: 15px;
-    }
-    .searchResult:active { background: #e0e7ff; }
-    .searchResult small { display: block; color: #6b7280; font-size: 12px; margin-top: 2px; }
 
-    .searchLayer { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-    .searchHighlight {
-      position: absolute; background: rgba(250, 204, 21, .45);
-      border-radius: 2px; pointer-events: none;
+  <!-- Иконки приложения -->
+  <link rel="icon" type="image/png" sizes="192x192" href="./files/icon_192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="./files/icon_512.png">
+  <link rel="apple-touch-icon" sizes="512x512" href="./files/icon_512.png">
+  <link rel="manifest" href="./manifest.json">
+
+  <style>
+    :root {
+      color-scheme: light;
+      --header-height: 56px;
+      --header-bg: #1f2937;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent-bg: #e0e7ff;
     }
-    .searchResult .snippet {
-      font-size: 14px; line-height: 1.4;
-      color: #111827; word-break: break-word;
-      margin-bottom: 3px;
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
     }
-    .searchResult mark {
-      background: #fde68a;
+
+    body {
+      min-width: 280px;
+      margin: 0;
+      color: var(--text);
+      background: #525659;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    header {
+      position: fixed;
+      z-index: 30;
+      inset: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: var(--header-height);
+      padding: 0 8px;
+      color: #fff;
+      background: var(--header-bg);
+    }
+
+    .header-button {
+      display: grid;
+      flex: 0 0 42px;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      padding: 0;
       color: inherit;
+      background: transparent;
+      border: 0;
+      border-radius: 8px;
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    .header-button:hover,
+    .header-button:focus-visible {
+      background: rgb(255 255 255 / 12%);
+      outline: none;
+    }
+
+    #menuBtn {
+      font-size: 25px;
+    }
+
+    #title {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      font-size: 16px;
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    main {
+      padding: calc(var(--header-height) + 8px) 8px 24px;
+    }
+
+    #viewer {
+      width: 100%;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .page {
+      position: relative;
+      min-height: 200px;
+      margin: 0 auto 10px;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: 0 2px 10px rgb(0 0 0 / 35%);
+    }
+
+    .page canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    #status {
+      padding: 40px 16px;
+      color: #fff;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    #status.error {
+      color: #fee2e2;
+    }
+
+    #overlay {
+      position: fixed;
+      z-index: 40;
+      inset: 0;
+      background: rgb(0 0 0 / 45%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    #overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #drawer {
+      position: fixed;
+      z-index: 50;
+      inset: 0 auto 0 0;
+      width: min(84vw, 320px);
+      overflow-y: auto;
+      background: #fff;
+      box-shadow: 2px 0 18px rgb(0 0 0 / 30%);
+      transform: translateX(-105%);
+      transition: transform 0.25s ease;
+      overscroll-behavior: contain;
+    }
+
+    #drawer.open {
+      transform: translateX(0);
+    }
+
+    #drawer h2 {
+      margin: 0;
+      padding: 18px 16px 10px;
+      font-size: 20px;
+    }
+
+    #bookSearch {
+      display: block;
+      width: calc(100% - 32px);
+      margin: 0 16px 12px;
+      padding: 11px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      font-size: 16px;
+    }
+
+    #bookSearch:focus,
+    #pdfSearch:focus {
+      border-color: #6366f1;
+      outline: 2px solid rgb(99 102 241 / 18%);
+    }
+
+    #bookList {
+      padding: 0 8px 16px;
+    }
+
+    .book {
+      display: block;
+      width: 100%;
+      padding: 13px 12px;
+      color: inherit;
+      background: transparent;
+      border: 0;
+      border-radius: 10px;
+      font-size: 16px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .book:hover,
+    .book:focus-visible {
+      background: #f3f4f6;
+      outline: none;
+    }
+
+    .book.active {
+      background: var(--accent-bg);
+      font-weight: 600;
+    }
+
+    .book small {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 400;
+    }
+
+    .empty-list {
+      padding: 12px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    #searchBar {
+      position: fixed;
+      z-index: 35;
+      inset: var(--header-height) 0 auto;
+      display: flex;
+      max-height: 60vh;
+      flex-direction: column;
+      background: #fff;
+      box-shadow: 0 2px 12px rgb(0 0 0 / 15%);
+    }
+
+    #searchBar[hidden] {
+      display: none;
+    }
+
+    #searchRow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    #pdfSearch {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+
+    #searchCount {
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    #searchClose {
+      flex: 0 0 36px;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      background: transparent;
+      border: 0;
+      border-radius: 8px;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    #searchClose:hover,
+    #searchClose:focus-visible {
+      background: #f3f4f6;
+      outline: none;
+    }
+
+    #searchResults {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .searchResult {
+      display: block;
+      width: 100%;
+      padding: 12px 16px;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid #f3f4f6;
+      font-size: 15px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .searchResult:hover,
+    .searchResult:focus-visible,
+    .searchResult:active {
+      background: var(--accent-bg);
+      outline: none;
+    }
+
+    .searchResult .snippet {
+      margin-bottom: 3px;
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .searchResult small {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .searchResult mark {
       padding: 0 1px;
+      color: inherit;
+      background: #fde68a;
       border-radius: 2px;
     }
+
+    .search-empty {
+      padding: 14px 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .linkLayer,
+    .searchLayer {
+      position: absolute;
+      inset: 0;
+    }
+
+    .linkLayer {
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .linkLayer a {
+      position: absolute;
+      display: block;
+      pointer-events: auto;
+      cursor: pointer;
+      -webkit-tap-highlight-color: rgb(59 130 246 / 25%);
+    }
+
+    .linkLayer a:hover,
+    .linkLayer a:focus-visible,
+    .linkLayer a:active {
+      background: rgb(59 130 246 / 18%);
+      outline: 1px solid rgb(59 130 246 / 50%);
+    }
+
+    .searchLayer {
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .searchHighlight {
+      position: absolute;
+      background: rgb(250 204 21 / 45%);
+      border-radius: 2px;
+      pointer-events: none;
+    }
+
+    #pageInfo {
+      position: fixed;
+      z-index: 30;
+      right: 12px;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      padding: 7px 11px;
+      color: #fff;
+      background: rgb(17 24 39 / 85%);
+      border-radius: 999px;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #pageInfo:empty {
+      display: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
   </style>
+
 </head>
 <body>
-
 <header>
-  <button id="menuBtn" aria-label="Меню">☰</button>
+  <button id="menuBtn" class="header-button" type="button" aria-label="Открыть меню" aria-controls="drawer" aria-expanded="false">☰</button>
   <div id="title">Сборники</div>
-  <button id="searchBtn" aria-label="Поиск">🔍</button>
+  <button id="searchBtn" class="header-button" type="button" aria-label="Поиск по сборнику" aria-controls="searchBar" aria-expanded="false">🔍</button>
 </header>
-<div id="searchBar" hidden>
+
+<section id="searchBar" aria-label="Поиск по PDF" hidden>
   <div id="searchRow">
-    <input id="pdfSearch" type="search" placeholder="Найти в сборнике..." autocomplete="off">
-    <span id="searchCount"></span>
-    <button id="searchClose" aria-label="Закрыть">✕</button>
+    <input id="pdfSearch" type="search" placeholder="Найти в сборнике..." autocomplete="off" aria-label="Текст для поиска">
+    <span id="searchCount" aria-live="polite"></span>
+    <button id="searchClose" type="button" aria-label="Закрыть поиск">✕</button>
   </div>
-  <div id="searchResults"></div>
-</div>
+  <div id="searchResults" aria-label="Результаты поиска"></div>
+</section>
 
 <div id="overlay"></div>
-<aside id="drawer">
+
+<aside id="drawer" aria-label="Список сборников" aria-hidden="true">
   <h2>Сборники песен</h2>
-  <input id="search" type="search" placeholder="Найти сборник">
-  <nav id="bookList"></nav>
+  <input id="bookSearch" type="search" placeholder="Найти сборник" autocomplete="off" aria-label="Найти сборник">
+  <nav id="bookList" aria-label="Сборники"></nav>
 </aside>
 
-<main><div id="viewer"><div id="status">Загрузка...</div></div></main>
-<div id="pageInfo"></div>
+<main>
+  <div id="viewer" aria-live="polite">
+    <div id="status">Загрузка...</div>
+  </div>
+</main>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<div id="pageInfo" aria-live="polite"></div>
+
 <script>
+  (() => {
+    'use strict';
 
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js')
-            .then(() => console.log('Service Worker registered'))
-            .catch((err) => console.error('SW registration failed:', err));
-  }
+    // Добавляйте новые сборники в этот массив.
+    const BOOKS = [
+      {
+        title: 'Сборник КИЖ',
+        subtitle: '139 песен',
+        file: 'files/kiz_songs.pdf'
+      },
+      {
+        title: 'Сборник КИЖ Рождественский',
+        subtitle: 'Ограниченная серия песен',
+        file: 'files/kiz_xmas.pdf'
+      }
+    ];
 
-  // Сюда добавляйте свои сборники. Новый сборник: одна запись в этом списке.
-  const BOOKS = [
-    {
-      title: 'Сборник КИЖ',
-      subtitle: '139 песен',
-      file: 'files/kiz_songs.pdf'
-    },
-    {
-      title: 'Сборник КИЖ Рождественский',
-      subtitle: 'Ограниченная серия песен',
-      file: 'files/kiz_xmas.pdf'
-    },
-  ];
+    const PDFJS_VERSION = '3.11.174';
+    const PDFJS_SOURCES = [
+      {
+        base: `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}`,
+        script: `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.min.js`
+      },
+      {
+        base: `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build`,
+        script: `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/pdf.min.js`
+      },
+      {
+        base: `https://unpkg.com/pdfjs-dist@${PDFJS_VERSION}/build`,
+        script: `https://unpkg.com/pdfjs-dist@${PDFJS_VERSION}/build/pdf.min.js`
+      }
+    ];
 
-  pdfjsLib.GlobalWorkerOptions.workerSrc =
-          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    let pdfJsBaseUrl = '';
+    let pdfJsPromise = null;
 
-  const viewer = document.getElementById('viewer');
-  const titleEl = document.getElementById('title');
-  const drawer = document.getElementById('drawer');
-  const overlay = document.getElementById('overlay');
-  const bookList = document.getElementById('bookList');
-  const pageInfo = document.getElementById('pageInfo');
-  const searchEl = document.getElementById('search');
-  const searchBtn = document.getElementById('searchBtn');
-  const searchBar = document.getElementById('searchBar');
-  const pdfSearch = document.getElementById('pdfSearch');
-  const searchCount = document.getElementById('searchCount');
-  const searchResults = document.getElementById('searchResults');
-  const searchClose = document.getElementById('searchClose');
+    function ensurePdfJsLoaded() {
+      if (window.pdfjsLib) {
+        if (pdfJsBaseUrl) {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = `${pdfJsBaseUrl}/pdf.worker.min.js`;
+        }
+        return Promise.resolve();
+      }
 
-  searchBtn.onclick = () => { searchBar.hidden = false; pdfSearch.focus(); };
+      if (pdfJsPromise) return pdfJsPromise;
 
-  searchClose.onclick = () => {
-    searchBar.hidden = true;
-    pdfSearch.value = '';
-    searchResults.innerHTML = '';
-    searchCount.textContent = '';
-    currentSearch = null;
-    document.querySelectorAll('.page .searchLayer').forEach(l => l.remove());
-  };
+      pdfJsPromise = new Promise((resolve, reject) => {
+        let sourceIndex = 0;
 
-  let searchTimer = null;
-  pdfSearch.addEventListener('input', () => {
-    clearTimeout(searchTimer);
-    const q = pdfSearch.value.trim();
-    if (!q) {
-      searchResults.innerHTML = '';
-      searchCount.textContent = '';
-      currentSearch = null;
-      document.querySelectorAll('.page .searchLayer').forEach(l => l.remove());
-      return;
-    }
-    searchCount.textContent = 'Поиск...';
-    searchTimer = setTimeout(() => runSearch(q), 300);
-  });
+        const tryNextSource = () => {
+          if (sourceIndex >= PDFJS_SOURCES.length) {
+            reject(new Error('Не удалось загрузить PDF.js ни с одного CDN.'));
+            return;
+          }
 
-  async function runSearch(q) {
-    searchResults.innerHTML = '';
-    const results = await searchAll(q);
-    currentSearch = { query: q };
+          const source = PDFJS_SOURCES[sourceIndex++];
+          const script = document.createElement('script');
+          let settled = false;
 
-    const total = results.reduce((s, r) => s + r.count, 0);
-    searchCount.textContent = total ? `${total} совп.` : 'Не найдено';
+          const fail = () => {
+            if (settled) return;
+            settled = true;
+            window.clearTimeout(timeoutId);
+            script.remove();
+            tryNextSource();
+          };
 
-    results.forEach(r => {
-      r.matches.forEach(line => {
-        const btn = document.createElement('button');
-        btn.className = 'searchResult';
-        const snippet = trimSnippet(line, q);
-        btn.innerHTML =
-                `<div class="snippet">${highlightSnippet(snippet, q)}</div>` +
-                `<small>Стр. ${r.page}</small>`;
-        btn.onclick = () => {
-          scrollToPageIndex(pdfDoc, r.page - 1, null);
-          searchBar.hidden = true;
+          const timeoutId = window.setTimeout(fail, 12000);
+          script.src = source.script;
+          script.async = true;
+          script.onload = () => {
+            if (settled) return;
+            settled = true;
+            window.clearTimeout(timeoutId);
+
+            if (!window.pdfjsLib) {
+              script.remove();
+              tryNextSource();
+              return;
+            }
+
+            pdfJsBaseUrl = source.base;
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = `${pdfJsBaseUrl}/pdf.worker.min.js`;
+            resolve();
+          };
+          script.onerror = fail;
+          document.head.appendChild(script);
         };
-        searchResults.appendChild(btn);
+
+        tryNextSource();
+      }).catch((error) => {
+        pdfJsPromise = null;
+        throw error;
       });
-    });
-  }
 
-  let pdfDoc = null;
-  let currentBook = null;
-  let observer = null;
-  let zoom = 1;
-
-  function openMenu() {
-    drawer.classList.add('open');
-    overlay.classList.add('open');
-  }
-  function closeMenu() {
-    drawer.classList.remove('open');
-    overlay.classList.remove('open');
-  }
-  document.getElementById('menuBtn').onclick = openMenu;
-  overlay.onclick = closeMenu;
-
-  function renderBookList(filter) {
-    filter = (filter || '').toLowerCase();
-    bookList.innerHTML = '';
-    BOOKS
-            .filter(function (b) {
-              return (b.title + ' ' + (b.subtitle || '')).toLowerCase().includes(filter);
-            })
-            .forEach(function (book) {
-              const btn = document.createElement('button');
-              btn.className = 'book' + (book === currentBook ? ' active' : '');
-              btn.textContent = book.title;
-              if (book.subtitle) {
-                const s = document.createElement('small');
-                s.textContent = book.subtitle;
-                btn.appendChild(s);
-              }
-              btn.onclick = function () { loadBook(book); };
-              bookList.appendChild(btn);
-            });
-  }
-  searchEl.addEventListener('input', function () { renderBookList(searchEl.value); });
-
-  async function loadBook(book) {
-    currentBook = book;
-    titleEl.textContent = book.title;
-    renderBookList(searchEl.value);
-    closeMenu();
-    zoom = 1;
-    viewer.style.width = '100%';
-    viewer.style.maxWidth = '900px';
-    viewer.innerHTML = '<div id="status">Загрузка PDF...</div>';
-    pageInfo.textContent = '';
-    if (observer) observer.disconnect();
-
-    let doc;
-    try {
-      doc = await pdfjsLib.getDocument(book.file).promise;
-    } catch (e) {
-      viewer.innerHTML = '<div id="status">Не удалось открыть PDF.<br>' +
-              'Проверьте подключение к интернету</div>';
-      console.error(e);
-      return;
-    }
-    pdfDoc = doc;
-    viewer.innerHTML = '';
-
-    observer = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          renderPage(entry.target);
-          pageInfo.textContent = entry.target.dataset.page + ' / ' + doc.numPages;
-        }
-      });
-    }, { rootMargin: '800px 0px' });
-
-    for (let num = 1; num <= doc.numPages; num++) {
-      const pageDiv = document.createElement('div');
-      pageDiv.className = 'page';
-      pageDiv.dataset.page = num;
-      pageDiv.style.aspectRatio = '1 / 1.414';
-      viewer.appendChild(pageDiv);
-      observer.observe(pageDiv);
-    }
-    currentSearch = null;
-    textCache.clear();
-    highlightCache.clear();
-    searchBar.hidden = true;
-    pdfSearch.value = '';
-    searchResults.innerHTML = '';
-    searchCount.textContent = '';
-    window.scrollTo(0, 0);
-    localStorage.setItem('lastBook', book.file);
-  }
-
-  async function renderPage(pageDiv) {
-    if (pageDiv.dataset.rendered === '1' || pageDiv.dataset.rendering === '1') return;
-    pageDiv.dataset.rendering = '1';
-    const doc = pdfDoc;
-    const page = await doc.getPage(Number(pageDiv.dataset.page));
-    const base = page.getViewport({ scale: 1 });
-    const cssWidth = pageDiv.clientWidth || viewer.clientWidth;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const viewport = page.getViewport({ scale: (cssWidth / base.width) * dpr });
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.floor(viewport.width);
-    canvas.height = Math.floor(viewport.height);
-    pageDiv.style.aspectRatio = base.width + ' / ' + base.height;
-    pageDiv.innerHTML = '';
-    pageDiv.appendChild(canvas);
-    await page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise;
-    await renderLinks(pageDiv, page, base, doc);
-    await renderSearchHighlights(pageDiv, page, base);
-    pageDiv.dataset.rendered = '1';
-    pageDiv.dataset.rendering = '';
-  }
-
-  async function renderLinks(pageDiv, page, baseViewport, doc) {
-    let annotations;
-    try {
-      annotations = await page.getAnnotations({ intent: 'display' });
-    } catch (e) {
-      console.warn('Could not read links', e);
-      return;
+      return pdfJsPromise;
     }
 
-    const links = annotations.filter(function (a) {
-      return a.subtype === 'Link' && a.rect;
-    });
-    if (!links.length) return;
+    const $ = (selector) => document.querySelector(selector);
 
-    const layer = document.createElement('div');
-    layer.className = 'linkLayer';
-    const currentPageIndex = Number(pageDiv.dataset.page) - 1;
-
-    links.forEach(function (annotation) {
-      // A link that wraps over several lines has quadPoints:
-      // one rectangle per line instead of one big block.
-      let rects = [annotation.rect];
-      if (annotation.quadPoints &&
-              typeof annotation.quadPoints[0] === 'number' &&
-              annotation.quadPoints.length >= 8) {
-        rects = [];
-        const q = annotation.quadPoints;
-        for (let i = 0; i + 7 < q.length; i += 8) {
-          rects.push([
-            Math.min(q[i], q[i + 2], q[i + 4], q[i + 6]),
-            Math.min(q[i + 1], q[i + 3], q[i + 5], q[i + 7]),
-            Math.max(q[i], q[i + 2], q[i + 4], q[i + 6]),
-            Math.max(q[i + 1], q[i + 3], q[i + 5], q[i + 7])
-          ]);
-        }
-      }
-
-      rects.forEach(function (pdfRect) {
-        const rect = baseViewport.convertToViewportRectangle(pdfRect);
-        const left = Math.min(rect[0], rect[2]);
-        const top = Math.min(rect[1], rect[3]);
-        const width = Math.abs(rect[2] - rect[0]);
-        const height = Math.abs(rect[3] - rect[1]);
-        if (!width || !height) return;
-
-        const a = document.createElement('a');
-        a.style.left = (left / baseViewport.width * 100) + '%';
-        a.style.top = (top / baseViewport.height * 100) + '%';
-        a.style.width = (width / baseViewport.width * 100) + '%';
-        a.style.height = (height / baseViewport.height * 100) + '%';
-
-        if (annotation.url) {
-          a.href = annotation.url;
-          a.target = '_blank';
-          a.rel = 'noopener noreferrer';
-          a.setAttribute('aria-label', 'Open link');
-        } else {
-          a.href = '#';
-          a.setAttribute('aria-label', 'Go to linked page');
-          a.addEventListener('click', function (event) {
-            event.preventDefault();
-            goToAnnotation(doc, annotation, currentPageIndex);
-          });
-        }
-        layer.appendChild(a);
-      });
-    });
-
-    pageDiv.appendChild(layer);
-  }
-
-  async function renderSearchHighlights(pageDiv, page, baseViewport) {
-    if (!currentSearch) return;
-    const matches = await getHighlightsForPage(
-            Number(pageDiv.dataset.page), currentSearch.query
-    );
-    if (!matches.length) return;
-
-    const layer = document.createElement('div');
-    layer.className = 'searchLayer';
-    matches.forEach(m => {
-      const el = document.createElement('div');
-      el.className = 'searchHighlight';
-      el.style.left   = (m.left   / baseViewport.width  * 100) + '%';
-      el.style.top    = (m.top    / baseViewport.height * 100) + '%';
-      el.style.width  = (m.width  / baseViewport.width  * 100) + '%';
-      el.style.height = (m.height / baseViewport.height * 100) + '%';
-      layer.appendChild(el);
-    });
-    pageDiv.appendChild(layer);
-  }
-
-  async function goToAnnotation(doc, annotation, currentPageIndex) {
-    const named = {
-      FirstPage: 0,
-      LastPage: doc.numPages - 1,
-      PrevPage: currentPageIndex - 1,
-      NextPage: currentPageIndex + 1
+    const elements = {
+      viewer: $('#viewer'),
+      title: $('#title'),
+      menuButton: $('#menuBtn'),
+      searchButton: $('#searchBtn'),
+      drawer: $('#drawer'),
+      overlay: $('#overlay'),
+      bookList: $('#bookList'),
+      bookSearch: $('#bookSearch'),
+      pageInfo: $('#pageInfo'),
+      searchBar: $('#searchBar'),
+      pdfSearch: $('#pdfSearch'),
+      searchCount: $('#searchCount'),
+      searchResults: $('#searchResults'),
+      searchClose: $('#searchClose')
     };
-    if (annotation.action && annotation.action in named) {
-      scrollToPageIndex(doc, named[annotation.action], null);
-      return;
+
+    let activeBook = null;
+    let pdfDocument = null;
+    let loadingTask = null;
+    let pageObserver = null;
+    let loadVersion = 0;
+    let searchVersion = 0;
+    let searchTimer = null;
+    let currentSearch = null;
+
+    const textCache = new Map();
+    const highlightCache = new Map();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((error) => {
+          console.warn('Не удалось зарегистрировать Service Worker:', error);
+        });
+      });
     }
 
-    let dest = annotation.dest;
-    if (!dest) return;
-    if (typeof dest === 'string') dest = await doc.getDestination(dest);
-    if (!dest || dest[0] === null || dest[0] === undefined) return;
-
-    const pageIndex = Number.isInteger(dest[0])
-            ? dest[0]
-            : await doc.getPageIndex(dest[0]);
-    scrollToPageIndex(doc, pageIndex, dest);
-  }
-
-  async function scrollToPageIndex(doc, pageIndex, dest) {
-    pageIndex = Math.min(doc.numPages - 1, Math.max(0, pageIndex));
-    const el = viewer.children[pageIndex];
-    if (!el) return;
-
-    await renderPage(el);
-    let fraction = 0;
-    if (dest && dest[1]) {
-      const type = dest[1].name;
-      let topPdf = null;
-      if (type === 'XYZ') topPdf = dest[3];
-      if (type === 'FitH' || type === 'FitBH') topPdf = dest[2];
-      if (type === 'FitR') topPdf = dest[5];
-      if (typeof topPdf === 'number') {
-        const targetPage = await doc.getPage(pageIndex + 1);
-        const pageHeight = targetPage.getViewport({ scale: 1 }).height;
-        fraction = Math.min(1, Math.max(0, 1 - topPdf / pageHeight));
-      }
+    function showStatus(message, isError = false) {
+      const status = document.createElement('div');
+      status.id = 'status';
+      status.classList.toggle('error', isError);
+      status.textContent = message;
+      elements.viewer.replaceChildren(status);
     }
 
-    const distance = el.getBoundingClientRect().top;
-    const y = distance + window.scrollY + fraction * el.clientHeight - 64;
-    const far = Math.abs(distance) > window.innerHeight * 2;
-    window.scrollTo({ top: y, behavior: far ? 'auto' : 'smooth' });
-  }
+    function openMenu() {
+      elements.drawer.classList.add('open');
+      elements.overlay.classList.add('open');
+      elements.drawer.setAttribute('aria-hidden', 'false');
+      elements.menuButton.setAttribute('aria-expanded', 'true');
+      elements.bookSearch.focus();
+    }
 
+    function closeMenu() {
+      elements.drawer.classList.remove('open');
+      elements.overlay.classList.remove('open');
+      elements.drawer.setAttribute('aria-hidden', 'true');
+      elements.menuButton.setAttribute('aria-expanded', 'false');
+    }
 
-  let currentSearch = null;
-  const textCache = new Map();
-  const highlightCache = new Map();
+    function openSearch() {
+      if (!pdfDocument) return;
+      elements.searchBar.hidden = false;
+      elements.searchButton.setAttribute('aria-expanded', 'true');
+      elements.pdfSearch.focus();
+    }
 
-  async function getPageText(pageNum) {
-    if (textCache.has(pageNum)) return textCache.get(pageNum);
-    const page = await pdfDoc.getPage(pageNum);
-    const content = await page.getTextContent();
-    const lines = [];
-    let current = '';
-    for (const item of content.items) {
-      if (item.str) current += item.str;
-      if (item.hasEOL) {
-        lines.push(current);
-        current = '';
+    function clearSearchHighlights() {
+      elements.viewer.querySelectorAll('.searchLayer').forEach((layer) => layer.remove());
+    }
+
+    function closeSearch() {
+      elements.searchBar.hidden = true;
+      elements.searchButton.setAttribute('aria-expanded', 'false');
+      elements.pdfSearch.value = '';
+      elements.searchResults.replaceChildren();
+      elements.searchCount.textContent = '';
+      currentSearch = null;
+      searchVersion += 1;
+      clearTimeout(searchTimer);
+      clearSearchHighlights();
+    }
+
+    function renderBookList(filter = '') {
+      const normalizedFilter = filter.trim().toLocaleLowerCase();
+      const fragment = document.createDocumentFragment();
+      const filteredBooks = BOOKS.filter((book) =>
+              `${book.title} ${book.subtitle || ''}`.toLocaleLowerCase().includes(normalizedFilter)
+      );
+
+      if (filteredBooks.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-list';
+        empty.textContent = 'Сборники не найдены';
+        fragment.appendChild(empty);
       } else {
-        current += ' ';
+        filteredBooks.forEach((book) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = `book${book === activeBook ? ' active' : ''}`;
+          button.setAttribute('aria-current', book === activeBook ? 'true' : 'false');
+          button.append(document.createTextNode(book.title));
+
+          if (book.subtitle) {
+            const subtitle = document.createElement('small');
+            subtitle.textContent = book.subtitle;
+            button.appendChild(subtitle);
+          }
+
+          button.addEventListener('click', () => loadBook(book));
+          fragment.appendChild(button);
+        });
+      }
+
+      elements.bookList.replaceChildren(fragment);
+    }
+
+    function saveLastBook(book) {
+      try {
+        localStorage.setItem('lastBook', book.file);
+      } catch (error) {
+        console.warn('Не удалось сохранить последний сборник:', error);
       }
     }
-    if (current.trim()) lines.push(current);
-    const text = lines.join('\n');
-    textCache.set(pageNum, text);
-    return text;
-  }
 
-  async function searchAll(query) {
-    if (!pdfDoc) return [];
-    const q = query.toLowerCase().trim();
-    if (!q) return [];
-    const results = [];
-    for (let i = 1; i <= pdfDoc.numPages; i++) {
-      const text = await getPageText(i);
-      const lines = text.split('\n');
-      const matches = [];
-      for (const line of lines) {
-        const lower = line.toLowerCase();
-        let mi = lower.indexOf(q);
-        while (mi !== -1) {
-          matches.push(line);
-          mi = lower.indexOf(q, mi + q.length);
+    function getLastBook() {
+      try {
+        const lastFile = localStorage.getItem('lastBook');
+        return BOOKS.find((book) => book.file === lastFile) || BOOKS[0];
+      } catch (error) {
+        return BOOKS[0];
+      }
+    }
+
+    async function loadBook(book) {
+      if (!book) return;
+
+      const thisLoadVersion = ++loadVersion;
+      activeBook = book;
+      elements.title.textContent = book.title;
+      renderBookList(elements.bookSearch.value);
+      closeMenu();
+      closeSearch();
+      elements.pageInfo.textContent = '';
+      showStatus('Загрузка PDF...');
+
+      if (pageObserver) {
+        pageObserver.disconnect();
+        pageObserver = null;
+      }
+
+      const previousLoadingTask = loadingTask;
+      const previousDocument = pdfDocument;
+      loadingTask = null;
+      pdfDocument = null;
+
+      try {
+        if (previousLoadingTask) await previousLoadingTask.destroy();
+        else if (previousDocument) await previousDocument.destroy();
+      } catch (error) {
+        console.debug('Предыдущий PDF уже закрыт:', error);
+      }
+
+      if (thisLoadVersion !== loadVersion) return;
+
+      textCache.clear();
+      highlightCache.clear();
+
+      try {
+        await ensurePdfJsLoaded();
+        if (thisLoadVersion !== loadVersion) return;
+
+        const task = window.pdfjsLib.getDocument({
+          url: book.file,
+          cMapUrl: `${pdfJsBaseUrl}/cmaps/`,
+          cMapPacked: true
+        });
+        loadingTask = task;
+        const documentProxy = await task.promise;
+
+        if (thisLoadVersion !== loadVersion) {
+          await documentProxy.destroy();
+          return;
+        }
+
+        pdfDocument = documentProxy;
+        loadingTask = null;
+        createPagePlaceholders(documentProxy, thisLoadVersion);
+        saveLastBook(book);
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      } catch (error) {
+        if (thisLoadVersion !== loadVersion) return;
+        console.error('Ошибка загрузки PDF:', error);
+        if (!window.pdfjsLib) {
+          showStatus(
+                  'Не удалось загрузить PDF.js с доступных CDN. Проверьте подключение к интернету или используйте локальную копию библиотеки.',
+                  true
+          );
+        } else {
+          showStatus(
+                  'Не удалось открыть PDF. Проверьте путь к файлу и доступность PDF.',
+                  true
+          );
         }
       }
-      if (matches.length) results.push({ page: i, count: matches.length, matches });
     }
-    return results;
-  }
 
-  function escapeHtml(s) {
-    return s.replace(/[&<>"']/g, c => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[c]));
-  }
+    function createPagePlaceholders(documentProxy, version) {
+      const fragment = document.createDocumentFragment();
 
-  function trimSnippet(line, query, maxLen = 80) {
-    if (line.length <= maxLen) return line;
-    const idx = line.toLowerCase().indexOf(query.toLowerCase());
-    if (idx === -1) return line.slice(0, maxLen) + '…';
-    const half = maxLen / 2;
-    const start = Math.max(0, idx - half);
-    const end = Math.min(line.length, idx + query.length + half);
-    return (start > 0 ? '…' : '') + line.slice(start, end) +
-            (end < line.length ? '…' : '');
-  }
-
-  function highlightSnippet(line, query) {
-    const lower = line.toLowerCase();
-    const q = query.toLowerCase();
-    let out = '', last = 0, idx = lower.indexOf(q);
-    while (idx !== -1) {
-      out += escapeHtml(line.slice(last, idx));
-      out += '<mark>' + escapeHtml(line.slice(idx, idx + query.length)) + '</mark>';
-      last = idx + query.length;
-      idx = lower.indexOf(q, last);
-    }
-    out += escapeHtml(line.slice(last));
-    return out;
-  }
-
-  async function getHighlightsForPage(pageNum, query) {
-    const key = pageNum + ':' + query;
-    if (highlightCache.has(key)) return highlightCache.get(key);
-
-    const page = await pdfDoc.getPage(pageNum);
-    const baseViewport = page.getViewport({ scale: 1 });
-    const content = await page.getTextContent();
-    const q = query.toLowerCase();
-    const matches = [];
-
-    content.items.forEach(item => {
-      if (!item.str) return;
-      const lower = item.str.toLowerCase();
-      let idx = lower.indexOf(q);
-      if (idx === -1) return;
-
-      const tx = pdfjsLib.Util.transform(baseViewport.transform, item.transform);
-      const fontHeight = Math.hypot(tx[2], tx[3]);
-      const left = tx[4];
-      const top = tx[5] - fontHeight;
-      const totalWidth = item.width;
-      const totalChars = item.str.length;
-
-      while (idx !== -1) {
-        const startRatio = idx / totalChars;
-        const endRatio = (idx + q.length) / totalChars;
-        matches.push({
-          left: left + totalWidth * startRatio,
-          top: top,
-          width: totalWidth * (endRatio - startRatio),
-          height: fontHeight
-        });
-        idx = lower.indexOf(q, idx + 1);
+      for (let pageNumber = 1; pageNumber <= documentProxy.numPages; pageNumber += 1) {
+        const pageElement = document.createElement('div');
+        pageElement.className = 'page';
+        pageElement.dataset.page = String(pageNumber);
+        pageElement.style.aspectRatio = '1 / 1.414';
+        fragment.appendChild(pageElement);
       }
+
+      elements.viewer.replaceChildren(fragment);
+
+      pageObserver = new IntersectionObserver((entries) => {
+        if (version !== loadVersion) return;
+
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          renderPage(entry.target, version).catch((error) => {
+            console.error('Ошибка отрисовки страницы:', error);
+          });
+          elements.pageInfo.textContent = `${entry.target.dataset.page} / ${documentProxy.numPages}`;
+        });
+      }, { rootMargin: '800px 0px' });
+
+      elements.viewer.querySelectorAll('.page').forEach((pageElement) => {
+        pageObserver.observe(pageElement);
+      });
+    }
+
+    async function renderPage(pageElement, version = loadVersion) {
+      if (version !== loadVersion || !pdfDocument || !pageElement.isConnected) return;
+      if (pageElement.dataset.rendered === 'true') return;
+      if (pageElement._renderPromise) return pageElement._renderPromise;
+
+      pageElement._renderPromise = (async () => {
+        pageElement.dataset.rendering = 'true';
+
+        try {
+          const documentProxy = pdfDocument;
+          const pageNumber = Number(pageElement.dataset.page);
+          const page = await documentProxy.getPage(pageNumber);
+
+          if (version !== loadVersion || !pageElement.isConnected) return;
+
+          const baseViewport = page.getViewport({ scale: 1 });
+          const cssWidth = pageElement.clientWidth || elements.viewer.clientWidth;
+          const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+          const viewport = page.getViewport({
+            scale: (cssWidth / baseViewport.width) * pixelRatio
+          });
+
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.ceil(viewport.width);
+          canvas.height = Math.ceil(viewport.height);
+          pageElement.style.aspectRatio = `${baseViewport.width} / ${baseViewport.height}`;
+          pageElement.replaceChildren(canvas);
+
+          const context = canvas.getContext('2d', { alpha: false });
+          await page.render({ canvasContext: context, viewport }).promise;
+
+          if (version !== loadVersion || !pageElement.isConnected) return;
+
+          await renderLinks(pageElement, page, baseViewport, documentProxy, version);
+          await renderSearchHighlights(pageElement, pageNumber, baseViewport, version);
+          pageElement.dataset.rendered = 'true';
+        } catch (error) {
+          if (version === loadVersion) {
+            console.error(`Не удалось отрисовать страницу ${pageElement.dataset.page}:`, error);
+            pageElement.dataset.rendered = 'error';
+          }
+        } finally {
+          delete pageElement.dataset.rendering;
+          pageElement._renderPromise = null;
+        }
+      })();
+
+      return pageElement._renderPromise;
+    }
+
+    async function renderLinks(pageElement, page, baseViewport, documentProxy, version) {
+      let annotations;
+
+      try {
+        annotations = await page.getAnnotations({ intent: 'display' });
+      } catch (error) {
+        console.warn('Не удалось прочитать ссылки на странице:', error);
+        return;
+      }
+
+      if (version !== loadVersion || !pageElement.isConnected) return;
+
+      const linkAnnotations = annotations.filter((annotation) =>
+              annotation.subtype === 'Link' && Array.isArray(annotation.rect)
+      );
+      if (linkAnnotations.length === 0) return;
+
+      const layer = document.createElement('div');
+      layer.className = 'linkLayer';
+      const currentPageIndex = Number(pageElement.dataset.page) - 1;
+
+      linkAnnotations.forEach((annotation) => {
+        let rectangles = [annotation.rect];
+        const points = annotation.quadPoints;
+
+        if (Array.isArray(points) && typeof points[0] === 'number' && points.length >= 8) {
+          rectangles = [];
+          for (let index = 0; index + 7 < points.length; index += 8) {
+            rectangles.push([
+              Math.min(points[index], points[index + 2], points[index + 4], points[index + 6]),
+              Math.min(points[index + 1], points[index + 3], points[index + 5], points[index + 7]),
+              Math.max(points[index], points[index + 2], points[index + 4], points[index + 6]),
+              Math.max(points[index + 1], points[index + 3], points[index + 5], points[index + 7])
+            ]);
+          }
+        }
+
+        rectangles.forEach((pdfRectangle) => {
+          const rectangle = baseViewport.convertToViewportRectangle(pdfRectangle);
+          const left = Math.min(rectangle[0], rectangle[2]);
+          const top = Math.min(rectangle[1], rectangle[3]);
+          const width = Math.abs(rectangle[2] - rectangle[0]);
+          const height = Math.abs(rectangle[3] - rectangle[1]);
+          if (width <= 0 || height <= 0) return;
+
+          const link = document.createElement('a');
+          link.style.left = `${(left / baseViewport.width) * 100}%`;
+          link.style.top = `${(top / baseViewport.height) * 100}%`;
+          link.style.width = `${(width / baseViewport.width) * 100}%`;
+          link.style.height = `${(height / baseViewport.height) * 100}%`;
+
+          if (annotation.url) {
+            let safeUrl;
+            try {
+              safeUrl = new URL(annotation.url, window.location.href);
+            } catch (error) {
+              return;
+            }
+
+            if (!['http:', 'https:', 'mailto:'].includes(safeUrl.protocol)) return;
+            link.href = safeUrl.href;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.setAttribute('aria-label', 'Открыть ссылку из PDF');
+          } else {
+            link.href = '#';
+            link.setAttribute('aria-label', 'Перейти к разделу в PDF');
+            link.addEventListener('click', (event) => {
+              event.preventDefault();
+              goToAnnotation(documentProxy, annotation, currentPageIndex, version);
+            });
+          }
+
+          layer.appendChild(link);
+        });
+      });
+
+      if (layer.childElementCount > 0) pageElement.appendChild(layer);
+    }
+
+    async function goToAnnotation(documentProxy, annotation, currentPageIndex, version) {
+      const namedDestinations = {
+        FirstPage: 0,
+        LastPage: documentProxy.numPages - 1,
+        PrevPage: currentPageIndex - 1,
+        NextPage: currentPageIndex + 1
+      };
+
+      if (annotation.action && Object.hasOwn(namedDestinations, annotation.action)) {
+        await scrollToPageIndex(documentProxy, namedDestinations[annotation.action], null, version);
+        return;
+      }
+
+      let destination = annotation.dest;
+      if (!destination) return;
+      if (typeof destination === 'string') {
+        destination = await documentProxy.getDestination(destination);
+      }
+      if (!destination || destination[0] == null) return;
+
+      const pageIndex = Number.isInteger(destination[0])
+              ? destination[0]
+              : await documentProxy.getPageIndex(destination[0]);
+
+      await scrollToPageIndex(documentProxy, pageIndex, destination, version);
+    }
+
+    async function scrollToPageIndex(documentProxy, pageIndex, destination, version = loadVersion) {
+      if (version !== loadVersion) return;
+
+      const safePageIndex = Math.min(
+              documentProxy.numPages - 1,
+              Math.max(0, Number(pageIndex) || 0)
+      );
+      const pageElement = elements.viewer.children[safePageIndex];
+      if (!pageElement) return;
+
+      await renderPage(pageElement, version);
+      if (version !== loadVersion) return;
+
+      let verticalFraction = 0;
+      if (destination && destination[1]) {
+        const destinationType = destination[1].name;
+        let topOnPdfPage = null;
+
+        if (destinationType === 'XYZ') topOnPdfPage = destination[3];
+        if (destinationType === 'FitH' || destinationType === 'FitBH') {
+          topOnPdfPage = destination[2];
+        }
+        if (destinationType === 'FitR') topOnPdfPage = destination[5];
+
+        if (typeof topOnPdfPage === 'number') {
+          const targetPage = await documentProxy.getPage(safePageIndex + 1);
+          const pageHeight = targetPage.getViewport({ scale: 1 }).height;
+          verticalFraction = Math.min(1, Math.max(0, 1 - topOnPdfPage / pageHeight));
+        }
+      }
+
+      const pageTop = pageElement.getBoundingClientRect().top + window.scrollY;
+      const targetY = pageTop + verticalFraction * pageElement.clientHeight - 64;
+      const isFarAway = Math.abs(pageElement.getBoundingClientRect().top) > window.innerHeight * 2;
+      window.scrollTo({ top: Math.max(0, targetY), behavior: isFarAway ? 'auto' : 'smooth' });
+    }
+
+    async function getPageText(pageNumber, version = loadVersion) {
+      if (textCache.has(pageNumber)) return textCache.get(pageNumber);
+      if (!pdfDocument || version !== loadVersion) return '';
+
+      const documentProxy = pdfDocument;
+      const page = await documentProxy.getPage(pageNumber);
+      const content = await page.getTextContent();
+      if (version !== loadVersion) return '';
+
+      const lines = [];
+      let currentLine = '';
+
+      for (const item of content.items) {
+        if (typeof item.str === 'string') currentLine += item.str;
+
+        if (item.hasEOL) {
+          if (currentLine.trim()) lines.push(currentLine.trim());
+          currentLine = '';
+        } else if (item.str) {
+          currentLine += ' ';
+        }
+      }
+
+      if (currentLine.trim()) lines.push(currentLine.trim());
+      const text = lines.join('\n');
+      textCache.set(pageNumber, text);
+      return text;
+    }
+
+    async function searchAllPages(query, version, requestVersion) {
+      if (!pdfDocument || !query) return [];
+
+      const results = [];
+      const pageCount = pdfDocument.numPages;
+      const batchSize = 8;
+
+      for (let start = 1; start <= pageCount; start += batchSize) {
+        if (version !== loadVersion || requestVersion !== searchVersion) return [];
+
+        const pageNumbers = Array.from(
+                { length: Math.min(batchSize, pageCount - start + 1) },
+                (_, index) => start + index
+        );
+        const pageTexts = await Promise.all(
+                pageNumbers.map((pageNumber) => getPageText(pageNumber, version))
+        );
+
+        pageTexts.forEach((text, index) => {
+          const pageNumber = pageNumbers[index];
+          const matchingLines = [];
+          let count = 0;
+
+          text.split('\n').forEach((line) => {
+            const lowerLine = line.toLocaleLowerCase();
+            let position = lowerLine.indexOf(query);
+            let lineMatches = 0;
+
+            while (position !== -1) {
+              count += 1;
+              lineMatches += 1;
+              position = lowerLine.indexOf(query, position + Math.max(query.length, 1));
+            }
+
+            if (lineMatches > 0) matchingLines.push(line);
+          });
+
+          if (count > 0) {
+            results.push({ page: pageNumber, count, matches: matchingLines });
+          }
+        });
+      }
+
+      return results;
+    }
+
+    function escapeHtml(value) {
+      return value.replace(/[&<>"']/g, (character) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      })[character]);
+    }
+
+    function trimSnippet(line, query, maxLength = 100) {
+      if (line.length <= maxLength) return line;
+
+      const index = line.toLocaleLowerCase().indexOf(query);
+      if (index < 0) return `${line.slice(0, maxLength)}…`;
+
+      const context = Math.floor((maxLength - query.length) / 2);
+      const start = Math.max(0, index - context);
+      const end = Math.min(line.length, index + query.length + context);
+      return `${start > 0 ? '…' : ''}${line.slice(start, end)}${end < line.length ? '…' : ''}`;
+    }
+
+    function highlightSnippet(line, query) {
+      const lowerLine = line.toLocaleLowerCase();
+      let output = '';
+      let lastIndex = 0;
+      let index = lowerLine.indexOf(query);
+
+      while (index !== -1) {
+        output += escapeHtml(line.slice(lastIndex, index));
+        output += `<mark>${escapeHtml(line.slice(index, index + query.length))}</mark>`;
+        lastIndex = index + query.length;
+        index = lowerLine.indexOf(query, lastIndex);
+      }
+
+      output += escapeHtml(line.slice(lastIndex));
+      return output;
+    }
+
+    async function runSearch(query) {
+      const normalizedQuery = query.trim().toLocaleLowerCase();
+      const thisSearchVersion = ++searchVersion;
+      const thisLoadVersion = loadVersion;
+
+      if (!normalizedQuery || !pdfDocument) {
+        currentSearch = null;
+        clearSearchHighlights();
+        elements.searchResults.replaceChildren();
+        elements.searchCount.textContent = '';
+        return;
+      }
+
+      elements.searchCount.textContent = 'Поиск...';
+      elements.searchResults.replaceChildren();
+
+      try {
+        const results = await searchAllPages(normalizedQuery, thisLoadVersion, thisSearchVersion);
+        if (thisSearchVersion !== searchVersion || thisLoadVersion !== loadVersion) return;
+
+        currentSearch = { query: normalizedQuery };
+        const totalMatches = results.reduce((sum, result) => sum + result.count, 0);
+        elements.searchCount.textContent = totalMatches
+                ? `${totalMatches} совп.`
+                : 'Не найдено';
+
+        const fragment = document.createDocumentFragment();
+
+        results.forEach((result) => {
+          result.matches.forEach((line) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'searchResult';
+
+            const snippet = document.createElement('div');
+            snippet.className = 'snippet';
+            // HTML создаётся только после экранирования текста PDF.
+            snippet.innerHTML = highlightSnippet(trimSnippet(line, normalizedQuery), normalizedQuery);
+
+            const pageLabel = document.createElement('small');
+            pageLabel.textContent = `Стр. ${result.page}`;
+
+            button.append(snippet, pageLabel);
+            button.addEventListener('click', async () => {
+              elements.searchBar.hidden = true;
+              elements.searchButton.setAttribute('aria-expanded', 'false');
+              await scrollToPageIndex(pdfDocument, result.page - 1, null, thisLoadVersion);
+            });
+
+            fragment.appendChild(button);
+          });
+        });
+
+        if (totalMatches === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'search-empty';
+          empty.textContent = 'Совпадений не найдено';
+          fragment.appendChild(empty);
+        }
+
+        elements.searchResults.replaceChildren(fragment);
+        await refreshVisibleHighlights(thisLoadVersion);
+      } catch (error) {
+        if (thisSearchVersion !== searchVersion || thisLoadVersion !== loadVersion) return;
+        console.error('Ошибка поиска по PDF:', error);
+        elements.searchCount.textContent = 'Ошибка поиска';
+      }
+    }
+
+    async function getHighlightsForPage(pageNumber, query, version) {
+      const cacheKey = `${pageNumber}:${query}`;
+      if (highlightCache.has(cacheKey)) return highlightCache.get(cacheKey);
+      if (!pdfDocument || version !== loadVersion) return [];
+
+      const page = await pdfDocument.getPage(pageNumber);
+      const baseViewport = page.getViewport({ scale: 1 });
+      const content = await page.getTextContent();
+      if (version !== loadVersion) return [];
+
+      const matches = [];
+
+      content.items.forEach((item) => {
+        if (!item.str) return;
+
+        const lowerText = item.str.toLocaleLowerCase();
+        let index = lowerText.indexOf(query);
+        if (index < 0) return;
+
+        const transform = pdfjsLib.Util.transform(baseViewport.transform, item.transform);
+        const fontHeight = Math.hypot(transform[2], transform[3]);
+        const left = transform[4];
+        const top = transform[5] - fontHeight;
+        const totalWidth = item.width;
+        const totalCharacters = item.str.length;
+
+        while (index !== -1) {
+          const startRatio = index / totalCharacters;
+          const endRatio = (index + query.length) / totalCharacters;
+
+          matches.push({
+            left: left + totalWidth * startRatio,
+            top,
+            width: totalWidth * (endRatio - startRatio),
+            height: fontHeight
+          });
+          index = lowerText.indexOf(query, index + 1);
+        }
+      });
+
+      highlightCache.set(cacheKey, matches);
+      return matches;
+    }
+
+    async function renderSearchHighlights(pageElement, pageNumber, baseViewport, version) {
+      pageElement.querySelector('.searchLayer')?.remove();
+      const query = currentSearch?.query;
+      if (!query || version !== loadVersion) return;
+
+      const matches = await getHighlightsForPage(pageNumber, query, version);
+      // Не добавляем подсветку от устаревшего запроса, если пользователь уже изменил поиск.
+      if (version !== loadVersion || currentSearch?.query !== query ||
+              !pageElement.isConnected || matches.length === 0) return;
+
+      const layer = document.createElement('div');
+      layer.className = 'searchLayer';
+
+      matches.forEach((match) => {
+        const highlight = document.createElement('div');
+        highlight.className = 'searchHighlight';
+        highlight.style.left = `${(match.left / baseViewport.width) * 100}%`;
+        highlight.style.top = `${(match.top / baseViewport.height) * 100}%`;
+        highlight.style.width = `${(match.width / baseViewport.width) * 100}%`;
+        highlight.style.height = `${(match.height / baseViewport.height) * 100}%`;
+        layer.appendChild(highlight);
+      });
+
+      pageElement.appendChild(layer);
+    }
+
+    async function refreshVisibleHighlights(version) {
+      if (!currentSearch || version !== loadVersion) return;
+
+      const renderedPages = Array.from(
+              elements.viewer.querySelectorAll('.page[data-rendered="true"]')
+      );
+
+      await Promise.all(renderedPages.map(async (pageElement) => {
+        const pageNumber = Number(pageElement.dataset.page);
+        const page = await pdfDocument.getPage(pageNumber);
+        if (version !== loadVersion) return;
+        await renderSearchHighlights(
+                pageElement,
+                pageNumber,
+                page.getViewport({ scale: 1 }),
+                version
+        );
+      }));
+    }
+
+    // События интерфейса.
+    elements.menuButton.addEventListener('click', openMenu);
+    elements.overlay.addEventListener('click', closeMenu);
+    elements.searchButton.addEventListener('click', openSearch);
+    elements.searchClose.addEventListener('click', closeSearch);
+    elements.bookSearch.addEventListener('input', () => renderBookList(elements.bookSearch.value));
+
+    elements.pdfSearch.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      const query = elements.pdfSearch.value.trim();
+
+      if (!query) {
+        searchVersion += 1;
+        currentSearch = null;
+        elements.searchResults.replaceChildren();
+        elements.searchCount.textContent = '';
+        clearSearchHighlights();
+        return;
+      }
+
+      searchVersion += 1;
+      searchTimer = window.setTimeout(() => runSearch(query), 250);
     });
 
-    highlightCache.set(key, matches);
-    return matches;
-  }
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      if (!elements.searchBar.hidden) closeSearch();
+      else if (elements.drawer.classList.contains('open')) closeMenu();
+    });
 
-  // Экран не гаснет, пока сайт открыт. Удобно, когда играешь по сборнику.
-  document.addEventListener('click', async function () {
-    try {
-      if ('wakeLock' in navigator) await navigator.wakeLock.request('screen');
-    } catch (e) {}
-  }, { once: true });
+    let wakeLock = null;
+    async function requestWakeLock() {
+      if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+      try {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      } catch (error) {
+        console.debug('Блокировка экрана недоступна:', error);
+      }
+    }
 
-  renderBookList('');
-  const lastBook = BOOKS.find(function (b) {
-    return b.file === localStorage.getItem('lastBook');
-  }) || BOOKS[0];
-  loadBook(lastBook);
+    document.addEventListener('pointerdown', requestWakeLock, { once: true, passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && !wakeLock) requestWakeLock();
+    });
+
+    // Первоначальная загрузка.
+    renderBookList();
+    if (BOOKS.length > 0) {
+      loadBook(getLastBook());
+    } else {
+      showStatus('Добавьте сборники в массив BOOKS.');
+    }
+  })();
 </script>
 </body>
 </html>
