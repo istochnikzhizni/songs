@@ -1,0 +1,15 @@
+media:
+  input: files
+  output: /files
+content:
+  - name: "songbooks"
+    label: "Сборники песен"
+    type: "collection"
+    path: "files"
+    fields:
+      - name: "title"
+        label: "Название"
+        type: "string"
+      - name: "file"
+        label: "PDF-файл"
+        type: "file"
