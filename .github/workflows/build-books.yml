@@ -1,0 +1,41 @@
+name: Build songbook list
+
+on:
+  push:
+    paths:
+      - 'files/**'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate books.json
+        run: |
+          node -e '
+            const fs = require("fs"), path = require("path");
+            const dir = "files";
+            const files = fs.readdirSync(dir)
+              .filter(f => f.toLowerCase().endsWith(".pdf"));
+            const books = files.map(f => {
+              const stat = fs.statSync(path.join(dir, f));
+              return {
+                title: f.replace(/\.pdf$/i, "").replace(/[_-]+/g, " "),
+                subtitle: Math.round(stat.size / 1024) + " KB",
+                file: "files/" + f
+              };
+            });
+            fs.writeFileSync("books.json", JSON.stringify(books, null, 2));
+          '
+
+      - name: Commit books.json
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions@github.com"
+          git add books.json
+          git diff --cached --quiet || git commit -m "chore: update books.json"
+          git push
