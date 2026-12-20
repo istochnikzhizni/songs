@@ -4,8 +4,7 @@ const ASSETS = [
     './',
     './index.html',
     './manifest.json',
-    './files/kiz_songs.pdf',
-    './files/kiz_xmas.pdf',
+    './books.json',
 ];
 
 self.addEventListener('install', (event) => {
@@ -31,18 +30,33 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
     if (event.request.method !== 'GET') return;
 
+    const url = new URL(event.request.url);
+
+    // Network-first for JSON data (books.json and any future *.json)
+    if (url.pathname.endsWith('.json')) {
+        event.respondWith(
+            fetch(event.request)
+                .then(async (networkResponse) => {
+                    if (networkResponse.status === 200 && networkResponse.type === 'basic') {
+                        const cache = await caches.open(CACHE_NAME);
+                        await cache.put(event.request, networkResponse.clone());
+                    }
+                    return networkResponse;
+                })
+                .catch(() => caches.match(event.request))   // offline fallback
+        );
+        return;
+    }
+
+    // Cache-first for everything else (HTML, icons, PDFs)
     event.respondWith(
         caches.match(event.request).then(async (cached) => {
             if (cached) return cached;
-
             const networkResponse = await fetch(event.request);
-
-            if (networkResponse.status === 200 &&
-                networkResponse.type === 'basic') {
+            if (networkResponse.status === 200 && networkResponse.type === 'basic') {
                 const cache = await caches.open(CACHE_NAME);
                 await cache.put(event.request, networkResponse.clone());
             }
-
             return networkResponse;
         })
     );
