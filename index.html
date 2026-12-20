@@ -439,8 +439,17 @@
 
     let BOOKS = [];
 
+    const TITLES = {
+      'kiz_songs.pdf': 'КИЖ сборник',
+      'kiz_xmas.pdf':  'Рождественский сборник',
+    };
+
     (async function init() {
-      BOOKS = await (await fetch('./books.json')).json();
+      BOOKS = (await (await fetch('./books.json')).json()).map(b => ({
+        ...b,
+        subtitle: b.file.split('/').pop(),
+        title: TITLES[b.file.split('/').pop()] || b.title
+      }));
       renderBookList('');
       const last = BOOKS.find(b => b.file === localStorage.getItem('lastBook')) || BOOKS[0];
       if (last) loadBook(last);
