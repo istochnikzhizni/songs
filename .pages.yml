@@ -7,9 +7,6 @@ content:
     type: "collection"
     path: "files"
     fields:
-      - name: "title"
-        label: "Название"
-        type: "string"
       - name: "file"
         label: "PDF-файл"
         type: "file"
