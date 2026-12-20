@@ -398,6 +398,19 @@
         transition-duration: 0.01ms !important;
       }
     }
+    .drawerHeader {
+      display: flex; align-items: center; justify-content: space-between;
+      margin: 0; padding: 18px 8px 10px 16px;
+      font-size: 20px;
+    }
+    #refreshBooks {
+      border: 0; background: transparent; color: #ffffff;
+      width: 40px; height: 40px; border-radius: 50%;
+      font-size: 22px; line-height: 1; cursor: pointer;
+    }
+    #refreshBooks:active { background: #e5e7eb; }
+    #refreshBooks:disabled { opacity: .6; cursor: default; }
+    @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 
 </head>
@@ -405,6 +418,7 @@
 <header>
   <button id="menuBtn" class="header-button" type="button" aria-label="Открыть меню" aria-controls="drawer" aria-expanded="false">☰</button>
   <div id="title">Сборники</div>
+  <button id="refreshBooks" aria-label="Обновить список" title="Обновить список">⟳</button>
   <button id="searchBtn" class="header-button" type="button" aria-label="Поиск по сборнику" aria-controls="searchBar" aria-expanded="false">⌕</button>
 </header>
 
@@ -535,6 +549,35 @@
 
       return pdfJsPromise;
     }
+    async function refreshBooks() {
+      const btn = document.getElementById('refreshBooks');
+      btn.disabled = true;
+      btn.textContent = '⟳';
+
+      try {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg) await reg.update();
+        }
+        const res = await fetch('./books.json', { cache: 'no-store' });
+        btn.disabled = false;
+        BOOKS = await res.json().map(b => ({
+          ...b,
+          subtitle: b.file.split('/').pop(),
+          title: TITLES[b.file.split('/').pop()] || b.title
+        }));
+        renderBookList(searchEl.value);
+      } catch (e) {
+        btn.disabled = false;
+        console.error('Refresh failed:', e);
+      }
+    }
+
+    document.getElementById('refreshBooks').onclick = refreshBooks;
 
     const $ = (selector) => document.querySelector(selector);
 
