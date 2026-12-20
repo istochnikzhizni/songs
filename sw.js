@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kiz_songs-v2';
+const CACHE_NAME = 'kiz_songs-v3';
 
 const ASSETS = [
     './',
