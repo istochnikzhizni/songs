@@ -35,7 +35,7 @@ self.addEventListener('fetch', (event) => {
     // Network-first for JSON data (books.json and any future *.json)
     if (url.pathname.endsWith('.json')) {
         event.respondWith(
-            fetch(event.request)
+            fetch(event.request, { cache: 'no-store' })
                 .then(async (networkResponse) => {
                     if (networkResponse.status === 200 && networkResponse.type === 'basic') {
                         const cache = await caches.open(CACHE_NAME);

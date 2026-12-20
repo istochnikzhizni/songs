@@ -563,14 +563,14 @@
           const reg = await navigator.serviceWorker.getRegistration();
           if (reg) await reg.update();
         }
-        const res = await fetch('./books.json', { cache: 'no-store' });
+        const res = await fetch('./books.json?t=' + Date.now(), { cache: 'no-store' });
         btn.disabled = false;
-        BOOKS = await res.json().map(b => ({
+        BOOKS = (await res.json()).map(b => ({
           ...b,
           subtitle: b.file.split('/').pop(),
           title: TITLES[b.file.split('/').pop()] || b.title
         }));
-        renderBookList(searchEl.value);
+        renderBookList('');
       } catch (e) {
         btn.disabled = false;
         console.error('Refresh failed:', e);
