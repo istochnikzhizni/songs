@@ -437,19 +437,14 @@
   (() => {
     'use strict';
 
-    // Добавляйте новые сборники в этот массив.
-    const BOOKS = [
-      {
-        title: 'Сборник КИЖ',
-        subtitle: '139 песен',
-        file: 'files/kiz_songs.pdf'
-      },
-      {
-        title: 'Сборник КИЖ Рождественский',
-        subtitle: 'Ограниченная серия песен',
-        file: 'files/kiz_xmas.pdf'
-      }
-    ];
+    let BOOKS = [];
+
+    (async function init() {
+      BOOKS = await (await fetch('./books.json')).json();
+      renderBookList('');
+      const last = BOOKS.find(b => b.file === localStorage.getItem('lastBook')) || BOOKS[0];
+      if (last) loadBook(last);
+    })();
 
     const PDFJS_VERSION = '3.11.174';
     const PDFJS_SOURCES = [
