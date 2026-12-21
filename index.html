@@ -403,6 +403,42 @@
       margin: 0; padding: 18px 8px 10px 16px;
       font-size: 20px;
     }
+    .folder {
+      margin: 0 0 8px;
+    }
+
+    .folder-title {
+      cursor: pointer;
+      padding: 10px 12px;
+      font-weight: 600;
+      font-size: 13px;
+      color: #4b5563;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+    }
+
+    .folder-title::-webkit-details-marker { display: none; }
+
+    .folder-title::before {
+      content: '▸';
+      display: inline-block;
+      font-size: 12px;
+      transition: transform 0.15s ease;
+    }
+
+    .folder[open] > .folder-title::before {
+      transform: rotate(90deg);
+    }
+
+    .folder-content {
+      padding: 0 4px 4px;
+    }
+
     #refreshBooks {
       border: 0; background: transparent; color: #ffffff;
       width: 40px; height: 40px; border-radius: 50%;
@@ -468,6 +504,20 @@
       const last = BOOKS.find(b => b.file === localStorage.getItem('lastBook')) || BOOKS[0];
       if (last) loadBook(last);
     })();
+
+    function groupBooks(books) {
+      const songbooks = [];
+      const others = [];
+      for (const book of books) {
+        const filename = book.file.split('/').pop();
+        if (filename in TITLES) songbooks.push(book);
+        else others.push(book);
+      }
+      const groups = [];
+      if (songbooks.length) groups.push({ id: 'songbooks', title: 'Сборники', books: songbooks });
+      if (others.length)    groups.push({ id: 'others',    title: 'Хор',   books: others });
+      return groups;
+    }
 
     const PDFJS_VERSION = '3.11.174';
     const PDFJS_SOURCES = [
@@ -563,7 +613,7 @@
           const reg = await navigator.serviceWorker.getRegistration();
           if (reg) await reg.update();
         }
-        const res = await fetch('./books.json?t=' + Date.now(), { cache: 'no-store' });
+        const res = await fetch('./books.json', { cache: 'no-store' });
         btn.disabled = false;
         BOOKS = (await res.json()).map(b => ({
           ...b,
@@ -607,6 +657,7 @@
     let searchTimer = null;
     let currentSearch = null;
 
+    const folderState = {};
     const textCache = new Map();
     const highlightCache = new Map();
 
@@ -676,21 +727,43 @@
         empty.textContent = 'Сборники не найдены';
         fragment.appendChild(empty);
       } else {
-        filteredBooks.forEach((book) => {
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.className = `book${book === activeBook ? ' active' : ''}`;
-          button.setAttribute('aria-current', book === activeBook ? 'true' : 'false');
-          button.append(document.createTextNode(book.title));
+        const groups = groupBooks(filteredBooks);
+        groups.forEach((group) => {
+          const details = document.createElement('details');
+          details.className = 'folder';
+          details.open = folderState[group.id] !== false;
 
-          if (book.subtitle) {
-            const subtitle = document.createElement('small');
-            subtitle.textContent = book.subtitle;
-            button.appendChild(subtitle);
-          }
+          details.addEventListener('toggle', () => {
+            folderState[group.id] = details.open;
+          });
 
-          button.addEventListener('click', () => loadBook(book));
-          fragment.appendChild(button);
+          const summary = document.createElement('summary');
+          summary.className = 'folder-title';
+          summary.textContent = `${group.title} (${group.books.length})`;
+          details.appendChild(summary);
+
+          const content = document.createElement('div');
+          content.className = 'folder-content';
+
+          group.books.forEach((book) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = `book${book === activeBook ? ' active' : ''}`;
+            button.setAttribute('aria-current', book === activeBook ? 'true' : 'false');
+            button.append(document.createTextNode(book.title));
+
+            if (book.subtitle) {
+              const subtitle = document.createElement('small');
+              subtitle.textContent = book.subtitle;
+              button.appendChild(subtitle);
+            }
+
+            button.addEventListener('click', () => loadBook(book));
+            content.appendChild(button);
+          });
+
+          details.appendChild(content);
+          fragment.appendChild(details);
         });
       }
 
