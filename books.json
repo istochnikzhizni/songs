@@ -5,24 +5,24 @@
     "file": "files/Via Dolorosa.pdf",
     "audio": [
       {
-        "title": "Via Dolorosa (alto)",
-        "file": "files/audio/Via Dolorosa/Via Dolorosa (alto).mp3"
+        "title": "1.Via Dolorosa (audio)",
+        "file": "files/audio/Via Dolorosa/1.Via Dolorosa (audio).mp3"
       },
       {
-        "title": "Via Dolorosa (audio)",
-        "file": "files/audio/Via Dolorosa/Via Dolorosa (audio).mp3"
+        "title": "2.Via Dolorosa (soprano)",
+        "file": "files/audio/Via Dolorosa/2.Via Dolorosa (soprano).mp3"
       },
       {
-        "title": "Via Dolorosa (Bass)",
-        "file": "files/audio/Via Dolorosa/Via Dolorosa (Bass).mp3"
+        "title": "3.Via Dolorosa (alto)",
+        "file": "files/audio/Via Dolorosa/3.Via Dolorosa (alto).mp3"
       },
       {
-        "title": "Via Dolorosa (soprano)",
-        "file": "files/audio/Via Dolorosa/Via Dolorosa (soprano).mp3"
+        "title": "4.Via Dolorosa (Tenor)",
+        "file": "files/audio/Via Dolorosa/4.Via Dolorosa (Tenor).mp3"
       },
       {
-        "title": "Via Dolorosa (Tenor)",
-        "file": "files/audio/Via Dolorosa/Via Dolorosa (Tenor).mp3"
+        "title": "5.Via Dolorosa (Bass)",
+        "file": "files/audio/Via Dolorosa/5.Via Dolorosa (Bass).mp3"
       }
     ]
   },
