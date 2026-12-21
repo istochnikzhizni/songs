@@ -32,23 +32,23 @@ self.addEventListener('fetch', (event) => {
 
     const url = new URL(event.request.url);
 
-    // Network-first for JSON data (books.json and any future *.json)
+    if (url.pathname.toLowerCase().endsWith('.pdf')) {
+        event.respondWith(fetch(event.request));
+        return;
+    }
+
     if (url.pathname.endsWith('.json')) {
         event.respondWith(
             fetch(event.request, { cache: 'no-store' })
-                .then(async (networkResponse) => {
-                    if (networkResponse.status === 200 && networkResponse.type === 'basic') {
-                        const cache = await caches.open(CACHE_NAME);
-                        await cache.put(event.request, networkResponse.clone());
-                    }
-                    return networkResponse;
-                })
-                .catch(() => caches.match(event.request))   // offline fallback
+                .then((networkResponse) => networkResponse)
+                .catch(() => new Response('[]', {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' }
+                }))
         );
         return;
     }
 
-    // Cache-first for everything else (HTML, icons, PDFs)
     event.respondWith(
         caches.match(event.request).then(async (cached) => {
             if (cached) return cached;
