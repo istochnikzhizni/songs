@@ -16,21 +16,37 @@ jobs:
 
       - name: Generate books.json
         run: |
-          node -e '
-            const fs = require("fs"), path = require("path");
-            const dir = "files";
-            const files = fs.readdirSync(dir)
-              .filter(f => f.toLowerCase().endsWith(".pdf"));
-            const books = files.map(f => {
-              const stat = fs.statSync(path.join(dir, f));
-              return {
-                title: f.replace(/\.pdf$/i, "").replace(/[_-]+/g, " "),
-                subtitle: Math.round(stat.size / 1024) + " KB",
-                file: "files/" + f
-              };
-            });
-            fs.writeFileSync("books.json", JSON.stringify(books, null, 2));
-          '
+          node <<'EOF'
+          const fs = require("fs"), path = require("path");
+          const dir = "files";
+          const files = fs.readdirSync(dir).filter(f => f.toLowerCase().endsWith(".pdf"));
+
+          const books = files.map(f => {
+            const stat = fs.statSync(path.join(dir, f));
+            const base = f.replace(/\.pdf$/i, "");
+            const audioDir = path.join(dir, "audio", base);
+
+            let audio = [];
+            if (fs.existsSync(audioDir) && fs.statSync(audioDir).isDirectory()) {
+              audio = fs.readdirSync(audioDir)
+                .filter(af => /\.(mp3|ogg|m4a|wav|flac)$/i.test(af))
+                .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+                .map(af => ({
+                  title: af.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "),
+                  file: `files/audio/${base}/${af}`
+                }));
+            }
+
+            return {
+              title: f.replace(/\.pdf$/i, "").replace(/[_-]+/g, " "),
+              subtitle: Math.round(stat.size / 1024) + " KB",
+              file: "files/" + f,
+              audio: audio
+            };
+          });
+
+          fs.writeFileSync("books.json", JSON.stringify(books, null, 2));
+          EOF
 
       - name: Commit books.json
         run: |
