@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kiz_songs-v4';
+const CACHE_NAME = 'kiz_songs-v5';
 
 const ASSETS = [
     './',
@@ -37,17 +37,17 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    if (url.pathname.endsWith('.json')) {
-        event.respondWith(
-            fetch(event.request, { cache: 'no-store' })
-                .then((networkResponse) => networkResponse)
-                .catch(() => new Response('[]', {
-                    status: 200,
-                    headers: { 'Content-Type': 'application/json' }
-                }))
-        );
-        return;
-    }
+    // if (url.pathname.endsWith('.json')) {
+    //     event.respondWith(
+    //         fetch(event.request)
+    //             .then((networkResponse) => networkResponse)
+    //             .catch(() => new Response('[]', {
+    //                 status: 200,
+    //                 headers: { 'Content-Type': 'application/json' }
+    //             }))
+    //     );
+    //     return;
+    // }
 
     event.respondWith(
         caches.match(event.request).then(async (cached) => {

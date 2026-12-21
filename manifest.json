@@ -1,7 +1,7 @@
 {
-  "name": "Сборник КИЖ",
-  "short_name": "Сборник КИЖ",
-  "description": "Песни источник жизни",
+  "name": "Нотки КИЖ",
+  "short_name": "Нотки",
+  "description": "Песни источник жизни (Казань)",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#000000",

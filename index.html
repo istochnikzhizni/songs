@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1f2937">
   <meta name="description" content="Просмотр и поиск по сборникам песен">
-  <title>Сборники песен</title>
+  <title>Нотки КИЖ</title>
 
   <!-- Иконки приложения -->
   <link rel="icon" type="image/png" sizes="192x192" href="./files/icon_192.png">
@@ -438,7 +438,60 @@
     .folder-content {
       padding: 0 4px 4px;
     }
+    .drawerActions { display: flex; gap: 4px; align-items: center; }
+    #audioBtn {
+      border: 0; background: transparent; color: #ffffff;
+      width: 40px; height: 40px; border-radius: 50%;
+      font-size: 20px; cursor: pointer;
+    }
+    #audioBtn:hover { background: #e5e7eb; }
+    #audioBtn.active { background: #e0e7ff; color: #3b82f6; }
 
+    .audioPanel {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      background: #fff;
+      border-top: 1px solid #e5e7eb;
+      box-shadow: 0 -4px 20px rgba(0,0,0,.15);
+      z-index: 60;
+      max-height: 50vh;
+      display: flex; flex-direction: column;
+      transform: translateY(100%);
+      transition: transform 0.25s ease;
+      pointer-events: none;
+    }
+    .audioPanel.open { transform: none; pointer-events: auto; }
+
+    .audioHeader {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; border-bottom: 1px solid #e5e7eb;
+      font-weight: 600;
+    }
+    .audioHeader button {
+      border: 0; background: transparent; font-size: 20px;
+      cursor: pointer; width: 36px; height: 36px; border-radius: 8px;
+    }
+    .audioHeader button:hover { background: #e5e7eb; }
+
+    .audioList {
+      overflow-y: auto; flex: 1;
+      -webkit-overflow-scrolling: touch;
+    }
+    .audioItem {
+      display: block; width: 100%; text-align: left;
+      padding: 12px 16px; border: 0; border-bottom: 1px solid #f3f4f6;
+      background: transparent; cursor: pointer; font-size: 15px;
+      color: #111827;
+    }
+    .audioItem:hover { background: #f9fafb; }
+    .audioItem.active { background: #e0e7ff; font-weight: 600; color: #1e40af; }
+    .audioItem::before { content: '♪ '; color: #9ca3af; }
+    .audioItem.active::before { color: #3b82f6; }
+
+    #audioEl {
+      width: 100%; display: block;
+      padding: 8px 12px 12px;
+      border: 0; background: #fff;
+    }
     #refreshBooks {
       border: 0; background: transparent; color: #ffffff;
       width: 40px; height: 40px; border-radius: 50%;
@@ -455,6 +508,7 @@
   <button id="menuBtn" class="header-button" type="button" aria-label="Открыть меню" aria-controls="drawer" aria-expanded="false">☰</button>
   <div id="title">Сборники</div>
   <button id="refreshBooks" aria-label="Обновить список" title="Обновить список">⟳</button>
+  <button id="audioBtn" aria-label="Аудио" hidden>♪</button>
   <button id="searchBtn" class="header-button" type="button" aria-label="Поиск по сборнику" aria-controls="searchBar" aria-expanded="false">⌕</button>
 </header>
 
@@ -470,7 +524,7 @@
 <div id="overlay"></div>
 
 <aside id="drawer" aria-label="Список сборников" aria-hidden="true">
-  <h2>Сборники песен</h2>
+  <h2>Нотки</h2>
   <input id="bookSearch" type="search" placeholder="Найти сборник" autocomplete="off" aria-label="Найти сборник">
   <nav id="bookList" aria-label="Сборники"></nav>
 </aside>
@@ -482,6 +536,14 @@
 </main>
 
 <div id="pageInfo" aria-live="polite"></div>
+<div id="audioPanel" class="audioPanel">
+  <div class="audioHeader">
+    <span id="audioTitle">Аудио</span>
+    <button id="audioClose" aria-label="Закрыть">✕</button>
+  </div>
+  <div id="audioList" class="audioList"></div>
+  <audio id="audioEl" controls preload="none"></audio>
+</div>
 
 <script>
   (() => {
@@ -645,7 +707,12 @@
       pdfSearch: $('#pdfSearch'),
       searchCount: $('#searchCount'),
       searchResults: $('#searchResults'),
-      searchClose: $('#searchClose')
+      searchClose: $('#searchClose'),
+      audioBtn:       document.getElementById('audioBtn'),
+      audioPanel:     document.getElementById('audioPanel'),
+      audioClose:     document.getElementById('audioClose'),
+      audioList:      document.getElementById('audioList'),
+      audioEl:        document.getElementById('audioEl'),
     };
 
     let activeBook = null;
@@ -660,6 +727,74 @@
     const folderState = {};
     const textCache = new Map();
     const highlightCache = new Map();
+    let activeAudioIndex = -1;
+
+    function resetAudioState() {
+      elements.audioPanel.classList.remove('open');
+      elements.audioBtn.classList.remove('active');
+      elements.audioEl.pause();
+      elements.audioEl.removeAttribute('src');
+      elements.audioEl.load();
+      elements.audioList.innerHTML = '';
+      activeAudioIndex = -1;
+    }
+
+    function updateAudioAvailability() {
+      const tracks = activeBook && Array.isArray(activeBook.audio)
+              ? activeBook.audio
+              : [];
+      elements.audioBtn.hidden = tracks.length === 0;
+      if (tracks.length) audioBtn.title = `Аудио (${tracks.length})`;
+      resetAudioState();
+    }
+
+    elements.audioBtn.onclick = () => {
+      const opening = !elements.audioPanel.classList.contains('open');
+      elements.audioPanel.classList.toggle('open', opening);
+      elements.audioBtn.classList.toggle('active', opening);
+      if (opening) renderAudioList();
+    };
+
+    elements.audioClose.onclick = () => {
+      elements.audioPanel.classList.remove('open');
+      elements.audioBtn.classList.remove('active');
+      elements.audioEl.pause();
+    };
+
+    function renderAudioList() {
+      if (!activeBook || !activeBook.audio) return;
+      elements.audioList.innerHTML = '';
+      activeBook.audio.forEach((track, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'audioItem' + (i === activeAudioIndex ? ' active' : '');
+        btn.textContent = track.title;
+        btn.onclick = () => playTrack(i);
+        elements.audioList.appendChild(btn);
+      });
+    }
+
+    function playTrack(i) {
+      const track = activeBook && activeBook.audio && activeBook.audio[i];
+      if (!track) return;
+      activeAudioIndex = i;
+      elements.audioEl.src = track.file;
+      elements.audioEl.play().catch(err => console.warn('play failed:', err));
+      elements.audioList.querySelectorAll('.audioItem').forEach((el, idx) => {
+        el.classList.toggle('active', idx === i);
+      });
+    }
+
+    elements.audioEl.addEventListener('ended', () => {
+      if (!activeBook || !activeBook.audio) return;
+      const next = activeAudioIndex + 1;
+      if (next < activeBook.audio.length) {
+        playTrack(next);
+      } else {
+        activeAudioIndex = -1;
+        elements.audioList.querySelectorAll('.audioItem').forEach(el => el.classList.remove('active'));
+      }
+    });
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
@@ -820,6 +955,7 @@
 
       textCache.clear();
       highlightCache.clear();
+      updateAudioAvailability();
 
       try {
         await ensurePdfJsLoaded();
@@ -1408,7 +1544,7 @@
     if (BOOKS.length > 0) {
       loadBook(getLastBook());
     } else {
-      showStatus('Добавьте сборники в массив BOOKS.');
+      showStatus('Не удалось загрузить список нот.');
     }
   })();
 </script>
