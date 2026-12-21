@@ -1,5 +1,10 @@
 [
   {
+    "title": "Via Dolorosa",
+    "subtitle": "108 KB",
+    "file": "files/Via Dolorosa.pdf"
+  },
+  {
     "title": "kiz songs",
     "subtitle": "1688 KB",
     "file": "files/kiz_songs.pdf"
@@ -8,5 +13,35 @@
     "title": "kiz xmas",
     "subtitle": "357 KB",
     "file": "files/kiz_xmas.pdf"
+  },
+  {
+    "title": "Бог пришел победу одержал",
+    "subtitle": "3351 KB",
+    "file": "files/Бог пришел победу одержал.pdf"
+  },
+  {
+    "title": "Бог пришел",
+    "subtitle": "881 KB",
+    "file": "files/Бог пришел.pdf"
+  },
+  {
+    "title": "Велики любовь и милость",
+    "subtitle": "2395 KB",
+    "file": "files/Велики любовь и милость.pdf"
+  },
+  {
+    "title": "Иисус, Друг верный наш",
+    "subtitle": "200 KB",
+    "file": "files/Иисус, Друг верный наш.pdf"
+  },
+  {
+    "title": "На крыльях зари",
+    "subtitle": "6492 KB",
+    "file": "files/На крыльях зари.pdf"
+  },
+  {
+    "title": "Святый вовеки",
+    "subtitle": "12860 KB",
+    "file": "files/Святый вовеки.pdf"
   }
 ]
