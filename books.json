@@ -3,7 +3,24 @@
     "title": "Via Dolorosa",
     "subtitle": "108 KB",
     "file": "files/Via Dolorosa.pdf",
-    "audio": []
+    "audio": [
+      {
+        "title": "Via Dolorosa (alto)",
+        "file": "files/audio/Via Dolorosa/Via Dolorosa (alto).mp3"
+      },
+      {
+        "title": "Via Dolorosa (audio)",
+        "file": "files/audio/Via Dolorosa/Via Dolorosa (audio).mp3"
+      },
+      {
+        "title": "Via Dolorosa (Bass)",
+        "file": "files/audio/Via Dolorosa/Via Dolorosa (Bass).mp3"
+      },
+      {
+        "title": "Via Dolorosa (soprano)",
+        "file": "files/audio/Via Dolorosa/Via Dolorosa (soprano).mp3"
+      }
+    ]
   },
   {
     "title": "kiz songs",
