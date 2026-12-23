@@ -20,7 +20,16 @@ jobs:
           const fs = require("fs"), path = require("path");
           const dir = "files";
           const files = fs.readdirSync(dir).filter(f => f.toLowerCase().endsWith(".pdf"));
-
+          const DEFAULT_GROUP = "Хор";
+          const XMAS_GROUP = "Рождественский хор";
+          const SONGS_GROUP = "Сборники";
+          const GROUPS = {
+            "КИЖ Сборник.pdf": SONGS_GROUP,
+            "КИЖ Рождественский.pdf":  SONGS_GROUP,
+            "Время Рождества.pdf": XMAS_GROUP,
+            "Тихая Ночь.pdf": XMAS_GROUP,
+            "Via Dolorosa.pdf": XMAS_GROUP,
+            };
           const books = files.map(f => {
             const stat = fs.statSync(path.join(dir, f));
             const base = f.replace(/\.pdf$/i, "");
@@ -36,10 +45,10 @@ jobs:
                   file: `files/audio/${base}/${af}`
                 }));
             }
-
             return {
               title: f.replace(/\.pdf$/i, "").replace(/[_-]+/g, " "),
               subtitle: Math.round(stat.size / 1024) + " KB",
+              group: GROUPS[f] || DEFAULT_GROUP,  
               file: "files/" + f,
               audio: audio
             };

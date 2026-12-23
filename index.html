@@ -389,7 +389,6 @@
     #pageInfo:empty {
       display: none;
     }
-
     @media (prefers-reduced-motion: reduce) {
       *,
       *::before,
@@ -406,7 +405,6 @@
     .folder {
       margin: 0 0 8px;
     }
-
     .folder-title {
       cursor: pointer;
       padding: 10px 12px;
@@ -421,20 +419,16 @@
       gap: 6px;
       user-select: none;
     }
-
     .folder-title::-webkit-details-marker { display: none; }
-
     .folder-title::before {
       content: '▸';
       display: inline-block;
       font-size: 12px;
       transition: transform 0.15s ease;
     }
-
     .folder[open] > .folder-title::before {
       transform: rotate(90deg);
     }
-
     .folder-content {
       padding: 0 4px 4px;
     }
@@ -551,16 +545,11 @@
 
     let BOOKS = [];
 
-    const TITLES = {
-      'kiz_songs.pdf': 'КИЖ сборник',
-      'kiz_xmas.pdf':  'Рождественский сборник',
-    };
-
     (async function init() {
       BOOKS = (await (await fetch('./books.json')).json()).map(b => ({
         ...b,
         subtitle: b.file.split('/').pop(),
-        title: TITLES[b.file.split('/').pop()] || b.title
+        title: b.title
       }));
       renderBookList('');
       const last = BOOKS.find(b => b.file === localStorage.getItem('lastBook')) || BOOKS[0];
@@ -568,16 +557,18 @@
     })();
 
     function groupBooks(books) {
-      const songbooks = [];
-      const others = [];
+      const groups = new Map();
       for (const book of books) {
-        const filename = book.file.split('/').pop();
-        if (filename in TITLES) songbooks.push(book);
-        else others.push(book);
+        const groupName = book.group || 'Хор';
+        if (!groups.has(groupName)) {
+          groups.set(groupName, {
+            id: groupName.toLowerCase().replace(/\s+/g, '-'),
+            title: groupName,
+            books: []
+          });
+        }
+        groups.get(groupName).books.push(book);
       }
-      const groups = [];
-      if (songbooks.length) groups.push({ id: 'songbooks', title: 'Сборники', books: songbooks });
-      if (others.length)    groups.push({ id: 'others',    title: 'Хор',   books: others });
       return groups;
     }
 
@@ -680,7 +671,7 @@
         BOOKS = (await res.json()).map(b => ({
           ...b,
           subtitle: b.file.split('/').pop(),
-          title: TITLES[b.file.split('/').pop()] || b.title
+          title: b.title
         }));
         renderBookList('');
       } catch (e) {
