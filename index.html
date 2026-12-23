@@ -614,7 +614,7 @@
 <div id="overlay"></div>
 
 <aside id="drawer" aria-label="Список сборников" aria-hidden="true">
-  <h2>Нотки</h2>
+  <h2>Нотки v.23.12.26</h2>
   <input id="bookSearch" type="search" placeholder="Найти сборник" autocomplete="off" aria-label="Найти сборник">
   <nav id="bookList" aria-label="Сборники"></nav>
 </aside>
@@ -859,7 +859,7 @@
       const playing = Boolean(elements.audioEl.src) &&
               !elements.audioEl.paused &&
               !elements.audioEl.ended;
-      elements.audioMiniPlay.textContent = playing ? '⏸' : '▶';
+      elements.audioMiniPlay.textContent = playing ? '⏸\uFE0E' : '▶\uFE0E';
       elements.audioMiniPlay.setAttribute('aria-label', playing ? 'Пауза' : 'Воспроизвести');
     }
 
