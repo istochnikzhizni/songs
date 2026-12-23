@@ -20,9 +20,9 @@ jobs:
           const fs = require("fs"), path = require("path");
           const dir = "files";
           const files = fs.readdirSync(dir).filter(f => f.toLowerCase().endsWith(".pdf"));
-          const DEFAULT_GROUP = "Хор";
-          const XMAS_GROUP = "Рождественский хор";
-          const SONGS_GROUP = "Сборники";
+          const DEFAULT_GROUP = "3. Хор";
+          const XMAS_GROUP = "2. Рождественский хор";
+          const SONGS_GROUP = "1. Сборники";
           const GROUPS = {
             "КИЖ Сборник.pdf": SONGS_GROUP,
             "КИЖ Рождественский.pdf":  SONGS_GROUP,

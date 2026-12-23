@@ -559,7 +559,7 @@
     function groupBooks(books) {
       const groups = new Map();
       for (const book of books) {
-        const groupName = book.group || 'Хор';
+        const groupName = book.group || 'Без группы';
         if (!groups.has(groupName)) {
           groups.set(groupName, {
             id: groupName.toLowerCase().replace(/\s+/g, '-'),
