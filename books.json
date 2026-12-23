@@ -2,6 +2,7 @@
   {
     "title": "Via Dolorosa",
     "subtitle": "108 KB",
+    "group": "Рождественский хор",
     "file": "files/Via Dolorosa.pdf",
     "audio": [
       {
@@ -27,51 +28,94 @@
     ]
   },
   {
-    "title": "kiz songs",
-    "subtitle": "1688 KB",
-    "file": "files/kiz_songs.pdf",
-    "audio": []
-  },
-  {
-    "title": "kiz xmas",
-    "subtitle": "357 KB",
-    "file": "files/kiz_xmas.pdf",
-    "audio": []
-  },
-  {
     "title": "Бог пришел победу одержал",
     "subtitle": "3351 KB",
+    "group": "Хор",
     "file": "files/Бог пришел победу одержал.pdf",
     "audio": []
   },
   {
     "title": "Бог пришел",
     "subtitle": "881 KB",
+    "group": "Хор",
     "file": "files/Бог пришел.pdf",
     "audio": []
   },
   {
     "title": "Велики любовь и милость",
     "subtitle": "2395 KB",
+    "group": "Хор",
     "file": "files/Велики любовь и милость.pdf",
     "audio": []
   },
   {
+    "title": "Время Рождества",
+    "subtitle": "123 KB",
+    "group": "Рождественский хор",
+    "file": "files/Время Рождества.pdf",
+    "audio": [
+      {
+        "title": "1.Время Рождества (Audio)",
+        "file": "files/audio/Время Рождества/1.Время Рождества (Audio).mp3"
+      },
+      {
+        "title": "2.Время Рождества (Soprano)",
+        "file": "files/audio/Время Рождества/2.Время Рождества (Soprano).mp3"
+      },
+      {
+        "title": "3.Время Рождества (Alto)",
+        "file": "files/audio/Время Рождества/3.Время Рождества (Alto).mp3"
+      },
+      {
+        "title": "4.Время Рождества (Tenor)",
+        "file": "files/audio/Время Рождества/4.Время Рождества (Tenor).mp3"
+      },
+      {
+        "title": "5.Время Рождества (Bass)",
+        "file": "files/audio/Время Рождества/5.Время Рождества (Bass).mp3"
+      }
+    ]
+  },
+  {
     "title": "Иисус, Друг верный наш",
     "subtitle": "200 KB",
+    "group": "Хор",
     "file": "files/Иисус, Друг верный наш.pdf",
+    "audio": []
+  },
+  {
+    "title": "КИЖ Рождественский",
+    "subtitle": "357 KB",
+    "group": "Сборники",
+    "file": "files/КИЖ Рождественский.pdf",
+    "audio": []
+  },
+  {
+    "title": "КИЖ Сборник",
+    "subtitle": "1690 KB",
+    "group": "Сборники",
+    "file": "files/КИЖ Сборник.pdf",
     "audio": []
   },
   {
     "title": "На крыльях зари",
     "subtitle": "6492 KB",
+    "group": "Хор",
     "file": "files/На крыльях зари.pdf",
     "audio": []
   },
   {
     "title": "Святый вовеки",
     "subtitle": "12860 KB",
+    "group": "Хор",
     "file": "files/Святый вовеки.pdf",
+    "audio": []
+  },
+  {
+    "title": "Тихая Ночь",
+    "subtitle": "62 KB",
+    "group": "Рождественский хор",
+    "file": "files/Тихая Ночь.pdf",
     "audio": []
   }
 ]
