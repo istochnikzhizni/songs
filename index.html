@@ -766,8 +766,6 @@
     async function refreshBooks() {
       const btn = document.getElementById('refreshBooks');
       btn.disabled = true;
-      btn.textContent = '⟳';
-
       try {
         if ('caches' in window) {
           const keys = await caches.keys();
@@ -777,18 +775,11 @@
           const reg = await navigator.serviceWorker.getRegistration();
           if (reg) await reg.update();
         }
-        const res = await fetch('./books.json', { cache: 'no-store' });
-        btn.disabled = false;
-        BOOKS = (await res.json()).map(b => ({
-          ...b,
-          subtitle: b.file.split('/').pop(),
-          title: b.title
-        }));
-        renderBookList('');
       } catch (e) {
-        btn.disabled = false;
-        console.error('Refresh failed:', e);
+        console.error('Cache invalidation failed:', e);
       }
+
+      location.reload();
     }
 
     document.getElementById('refreshBooks').onclick = refreshBooks;
