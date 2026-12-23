@@ -116,6 +116,27 @@
     "subtitle": "62 KB",
     "group": "Рождественский хор",
     "file": "files/Тихая Ночь.pdf",
-    "audio": []
+    "audio": [
+      {
+        "title": "1.Тихая Ночь (Audio)",
+        "file": "files/audio/Тихая Ночь/1.Тихая Ночь (Audio).mp3"
+      },
+      {
+        "title": "2.Тихая Ночь (Soprano)",
+        "file": "files/audio/Тихая Ночь/2.Тихая Ночь (Soprano).mp3"
+      },
+      {
+        "title": "3.Тихая Ночь (Alto)",
+        "file": "files/audio/Тихая Ночь/3.Тихая Ночь (Alto).mp3"
+      },
+      {
+        "title": "4.Тихая Ночь (Tenor)",
+        "file": "files/audio/Тихая Ночь/4.Тихая Ночь (Tenor).mp3"
+      },
+      {
+        "title": "5.Тихая Ночь (Bass)",
+        "file": "files/audio/Тихая Ночь/5.Тихая Ночь (Bass).mp3"
+      }
+    ]
   }
 ]
