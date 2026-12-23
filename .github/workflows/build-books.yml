@@ -25,7 +25,7 @@ jobs:
           const SONGS_GROUP = "1. Сборники";
           const GROUPS = {
             "КИЖ Сборник.pdf": SONGS_GROUP,
-            "КИЖ Рождественский.pdf":  SONGS_GROUP,
+            "КИЖ Сборник (Рождественский).pdf":  SONGS_GROUP,
             "Время Рождества.pdf": XMAS_GROUP,
             "Тихая Ночь.pdf": XMAS_GROUP,
             "Via Dolorosa.pdf": XMAS_GROUP,

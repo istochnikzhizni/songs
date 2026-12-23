@@ -569,7 +569,11 @@
         }
         groups.get(groupName).books.push(book);
       }
-      return groups;
+      return new Map(
+              [...groups.entries()].sort((a, b) =>
+                      a[0].localeCompare(b[0], 'ru', {numeric: true})
+              )
+      );
     }
 
     const PDFJS_VERSION = '3.11.174';
