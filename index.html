@@ -486,6 +486,102 @@
       padding: 8px 12px 12px;
       border: 0; background: #fff;
     }
+    .audioHeaderActions {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+    #audioMinimize {
+      border: 0;
+      background: transparent;
+      font-size: 18px;
+      cursor: pointer;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      color: #374151;
+      display: grid;
+      place-items: center;
+    }
+    #audioMinimize:hover,
+    #audioMinimize:focus-visible {
+      background: #e5e7eb;
+      outline: none;
+    }
+
+    .audioMini {
+      position: fixed;
+      z-index: 60;
+      left: 12px;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 4px 4px 14px;
+      max-width: calc(100vw - 24px);
+      background: #1f2937;
+      color: #fff;
+      border-radius: 999px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, .35);
+      font-size: 14px;
+      transform: translateY(140%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.25s ease, opacity 0.2s ease;
+    }
+    .audioMini.open {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .audioMiniIcon {
+      color: #93c5fd;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    #audioMiniExpand {
+      border: 0;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      padding: 8px 6px;
+      font-size: 14px;
+      min-width: 0;
+      overflow: hidden;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    #audioMiniTitle {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: min(45vw, 200px);
+    }
+    .audioMiniChevron {
+      opacity: 0.6;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    #audioMiniPlay {
+      border: 0;
+      background: rgba(255, 255, 255, .14);
+      color: #fff;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      font-size: 14px;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+    #audioMiniPlay:hover,
+    #audioMiniPlay:focus-visible {
+      background: rgba(255, 255, 255, .24);
+      outline: none;
+    }
     #refreshBooks {
       border: 0; background: transparent; color: #ffffff;
       width: 40px; height: 40px; border-radius: 50%;
@@ -533,10 +629,21 @@
 <div id="audioPanel" class="audioPanel">
   <div class="audioHeader">
     <span id="audioTitle">Аудио</span>
-    <button id="audioClose" aria-label="Закрыть">✕</button>
+    <div class="audioHeaderActions">
+      <button id="audioMinimize" type="button" aria-label="Свернуть в мини-плеер">⇩</button>
+      <button id="audioClose" type="button" aria-label="Закрыть">✕</button>
+    </div>
   </div>
   <div id="audioList" class="audioList"></div>
   <audio id="audioEl" controls preload="none"></audio>
+</div>
+<div id="audioMini" class="audioMini" aria-label="Мини-плеер">
+  <span class="audioMiniIcon" aria-hidden="true">♪</span>
+  <button id="audioMiniExpand" type="button" aria-label="Развернуть плеер">
+    <span id="audioMiniTitle">Аудио</span>
+    <span class="audioMiniChevron" aria-hidden="true">⇧</span>
+  </button>
+  <button id="audioMiniPlay" type="button" aria-label="Воспроизвести">▶</button>
 </div>
 
 <script>
@@ -708,6 +815,11 @@
       audioClose:     document.getElementById('audioClose'),
       audioList:      document.getElementById('audioList'),
       audioEl:        document.getElementById('audioEl'),
+      audioMinimize:  document.getElementById('audioMinimize'),
+      audioMini:      document.getElementById('audioMini'),
+      audioMiniTitle: document.getElementById('audioMiniTitle'),
+      audioMiniExpand: document.getElementById('audioMiniExpand'),
+      audioMiniPlay:  document.getElementById('audioMiniPlay'),
     };
 
     let activeBook = null;
@@ -723,10 +835,36 @@
     const textCache = new Map();
     const highlightCache = new Map();
     let activeAudioIndex = -1;
+    let audioMode = 'closed';   // 'closed' | 'panel' | 'mini'
+
+    function setAudioMode(mode) {
+      audioMode = mode;
+      const panelOpen = mode === 'panel';
+      const miniOpen  = mode === 'mini';
+      elements.audioPanel.classList.toggle('open', panelOpen);
+      elements.audioMini.classList.toggle('open', miniOpen);
+      elements.audioBtn.classList.toggle('active', mode !== 'closed');
+      if (miniOpen) updateMiniUI();
+    }
+
+    function updateMiniUI() {
+      const track = activeBook && activeBook.audio && activeBook.audio[activeAudioIndex];
+      elements.audioMiniTitle.textContent = track
+              ? track.title
+              : (activeBook ? activeBook.title : 'Аудио');
+      updateMiniPlayButton();
+    }
+
+    function updateMiniPlayButton() {
+      const playing = Boolean(elements.audioEl.src) &&
+              !elements.audioEl.paused &&
+              !elements.audioEl.ended;
+      elements.audioMiniPlay.textContent = playing ? '⏸' : '▶';
+      elements.audioMiniPlay.setAttribute('aria-label', playing ? 'Пауза' : 'Воспроизвести');
+    }
 
     function resetAudioState() {
-      elements.audioPanel.classList.remove('open');
-      elements.audioBtn.classList.remove('active');
+      setAudioMode('closed');
       elements.audioEl.pause();
       elements.audioEl.removeAttribute('src');
       elements.audioEl.load();
@@ -735,25 +873,45 @@
     }
 
     function updateAudioAvailability() {
-      const tracks = activeBook && Array.isArray(activeBook.audio)
-              ? activeBook.audio
-              : [];
+      const tracks = activeBook && Array.isArray(activeBook.audio) ? activeBook.audio : [];
       elements.audioBtn.hidden = tracks.length === 0;
-      if (tracks.length) audioBtn.title = `Аудио (${tracks.length})`;
+      if (tracks.length) elements.audioBtn.title = `Аудио (${tracks.length})`;
       resetAudioState();
     }
 
     elements.audioBtn.onclick = () => {
-      const opening = !elements.audioPanel.classList.contains('open');
-      elements.audioPanel.classList.toggle('open', opening);
-      elements.audioBtn.classList.toggle('active', opening);
-      if (opening) renderAudioList();
+      if (audioMode === 'panel') {
+        setAudioMode('closed');
+      } else {
+        renderAudioList();
+        setAudioMode('panel');
+      }
+    };
+
+    elements.audioMinimize.onclick = () => setAudioMode('mini');
+
+    elements.audioMiniExpand.onclick = () => {
+      renderAudioList();
+      setAudioMode('panel');
+    };
+
+    elements.audioMiniPlay.onclick = async () => {
+      if (!elements.audioEl.src) {
+        if (activeBook && activeBook.audio && activeBook.audio.length > 0) {
+          playTrack(0);
+        }
+        return;
+      }
+      if (elements.audioEl.paused) {
+        try { await elements.audioEl.play(); } catch (err) { console.warn('play failed:', err); }
+      } else {
+        elements.audioEl.pause();
+      }
     };
 
     elements.audioClose.onclick = () => {
-      elements.audioPanel.classList.remove('open');
-      elements.audioBtn.classList.remove('active');
       elements.audioEl.pause();
+      setAudioMode('closed');
     };
 
     function renderAudioList() {
@@ -778,7 +936,36 @@
       elements.audioList.querySelectorAll('.audioItem').forEach((el, idx) => {
         el.classList.toggle('active', idx === i);
       });
+      updateMiniUI();
     }
+
+    elements.audioEl.addEventListener('play',  updateMiniPlayButton);
+    elements.audioEl.addEventListener('pause', updateMiniPlayButton);
+
+    elements.audioEl.addEventListener('ended', () => {
+      if (!activeBook || !activeBook.audio) { updateMiniPlayButton(); return; }
+      const next = activeAudioIndex + 1;
+      if (next < activeBook.audio.length) {
+        playTrack(next);
+      } else {
+        activeAudioIndex = -1;
+        elements.audioList.querySelectorAll('.audioItem').forEach(el => el.classList.remove('active'));
+        updateMiniUI();
+      }
+    });
+
+    elements.audioBtn.onclick = () => {
+      const opening = !elements.audioPanel.classList.contains('open');
+      elements.audioPanel.classList.toggle('open', opening);
+      elements.audioBtn.classList.toggle('active', opening);
+      if (opening) renderAudioList();
+    };
+
+    elements.audioClose.onclick = () => {
+      elements.audioPanel.classList.remove('open');
+      elements.audioBtn.classList.remove('active');
+      elements.audioEl.pause();
+    };
 
     elements.audioEl.addEventListener('ended', () => {
       if (!activeBook || !activeBook.audio) return;
